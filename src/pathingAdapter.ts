@@ -20,6 +20,7 @@ export type ReadablePath = ReadableNode[];
 type Turn = 'straight' | 'left' | 'right' | 'around';
 
 type InstructionContext = {
+  edge: PathEdge;
   fromNode: Node;
   turn: Turn;
   toNode: Node;
@@ -54,7 +55,14 @@ const instructionFormatters: Record<EdgeKind, InstructionFormatter> = {
       ? 'Take the elevator.'
       : `Take the elevator to floor ${toNode.floorId}.`,
   ramp: () => 'Use the ramp.',
-  outdoor: ({ turn }) => movementInstruction(turn, 'outdoors')
+  outdoor: ({ edge, fromNode, toNode, turn }) => {
+    const heading = compassHeading(fromNode, toNode);
+    const name = edge.name ?? 'the campus path';
+    return movementInstruction(
+      turn,
+      '${heading} on ${name}'
+    );
+  }
 };
 
 function requireNode(nodes: Nodes, nodeId: NodeId): Node {
@@ -123,6 +131,7 @@ export function getNextInstruction(
   const formatter = instructionFormatters[edge.type];
 
   return formatter({
+    edge,
     fromNode,
     turn: classifyTurn(previousEdge, edge, nodes),
     toNode
@@ -190,7 +199,158 @@ export function getReadableInstructions(
     return null;
   }
 
-  const path = calculatePath(graph, startNode, endNode);
+  //const path = calculatePath(graph, startNode, endNode);
 
-  return path ? createReadablePath(path, nodes, endNode) : null;
+  //return path ? createReadablePath(path, nodes, endNode) : null;
+
+  //calculateRoute handles the commented out code above.
+  const route = calculateRoute(startNode.id, endNode.id);
+
+  if (!route) return null;
+
+  return route.path.length === 0 ? [toReadableNode(endNode, 'You have Arrived.')] : createReadablePath(route.path, nodes, endNode);
+}
+
+
+//Functions below here were added by Tyler.
+export type CalculatedRoute = {
+  path: Path;
+  nodes: Node[];
+  instructions: Instruction[];
+  feet: number;
+};
+
+//Designed to be used by getReadableInstructions.
+function calculateRoute(
+  startId: NodeId,
+  endId: NodeId
+): CalculatedRoute | null {
+  const start = nodes.get(startId);
+  const end = nodes.get(endId);
+
+  if (!start || !end) return null;
+
+  const path = calculatePath(graph, start, end);
+  if (!path) return null;
+
+  const routeNodes = [
+    start,
+    ...path.map((edge) => requireNode(nodes, edge.to))
+  ];
+
+  const instructions = path.map((edge, index) =>
+    getNextInstruction(
+      index === 0 ? null : path[index - 1],
+      edge,
+      nodes
+    )
+  );
+
+  return {
+    path,
+    nodes: routeNodes,
+    instructions,
+    feet: path.reduce((sum, edge) => sum + edge.distance, 0)
+  };
+}
+
+export function routeBetween(
+  startId: string,
+  endId: string,
+  options?: {
+    buildingId?: string;
+  }
+): CalculatedRoute | null {
+  const start = nodes.get(startId as NodeId);
+  const end = nodes.get(endId as NodeId);
+
+  if (!start || !end) {
+    return null;
+  }
+
+  let routeGraph = graph;
+
+  if (options?.buildingId) {
+    if (
+      start.buildingId !== options.buildingId ||
+      end.buildingId !== options.buildingId
+    ) {
+      return null;
+    }
+
+    const buildingNodeIds = new Set(
+      [...nodes.values()]
+        .filter((node) => node.buildingId === options.buildingId)
+        .map((node) => node.id)
+    );
+
+    routeGraph = new Map(
+      [...graph.entries()]
+        .filter(([nodeId]) => buildingNodeIds.has(nodeId))
+        .map(([nodeId, edges]) => [
+          nodeId,
+          edges.filter((edge) => buildingNodeIds.has(edge.to))
+        ])
+    );
+  }
+
+  const path = calculatePath(routeGraph, start, end);
+
+  if (!path) {
+    return null;
+  }
+
+  const routeNodes = [
+    start,
+    ...path.map((edge) => requireNode(nodes, edge.to))
+  ];
+
+  const instructions = path.map((edge, index) =>
+    getNextInstruction(
+      index === 0 ? null : path[index - 1],
+      edge,
+      nodes
+    )
+  );
+
+  return {
+    path,
+    nodes: routeNodes,
+    instructions,
+    feet: path.reduce(
+      (total, edge) => total + edge.distance,
+      0
+    )
+  };
+}
+
+function compassHeading(from: Node, to: Node): string {
+  const angle = Math.atan2(
+    to.position.x - from.position.x,
+    to.position.y - from.position.y
+  );
+
+  const headings = [
+    'north',
+    'northeast',
+    'east',
+    'southeast',
+    'south',
+    'southwest',
+    'west',
+    'northwest'
+  ];
+
+  const index =
+    Math.round(angle / (Math.PI / 4) + 8) % 8;
+
+  return headings[index];
+}
+
+export function getLoadedNodes(): Node[] {
+  return [...nodes.values()];
+}
+
+export function getLoadedNode(id: string): Node | undefined {
+  return nodes.get(id as NodeId);
 }

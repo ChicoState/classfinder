@@ -1,17 +1,21 @@
 import type { Edge, Graph, Nodes, Node, NodeId } from '../lib/graph';
 import { distance } from '../lib/vector2';
+import { campusGraphData } from './campusGraphData';
 
-type GraphData = {
+export type GraphData = {
   nodes?: Array<Omit<Node, 'id'> & { id: string }>;
-  edges: Array<Omit<Edge, 'to' | 'distance'> & { from: string; to: string }>;
+  edges: Array<Omit<Edge, 'to' | 'distance'> & { from: string; to: string; distance?: number; }>;
 };
 
-const datasets = Object.values(
-  import.meta.glob<GraphData>('../data/*/*.json', {
-    eager: true,
-    import: 'default'
-  })
-);
+const datasets = [
+  ...Object.values(
+    import.meta.glob<GraphData>('../data/*/*.json', {
+      eager: true,
+      import: 'default'
+    })
+  ),
+  campusGraphData
+];
 
 /**
  * Adds a pair of matching edges while a graph is being assembled.
@@ -56,12 +60,12 @@ export function loadGraphFromData(): [Graph, Nodes] {
   }
 
   // Every node must exist before adding cross-floor or cross-building edges.
-  for (const { from, to, ...edge } of datasets.flatMap((data) => data.edges)) {
+  for (const { from, to, distance: explicitDistance, ...edge } of datasets.flatMap((data) => data.edges)) {
     const fromId = from as NodeId;
     const toId = to as NodeId;
     connectBothWays(graph, fromId, toId, {
       ...edge,
-      distance: calculateEdgeDistance(nodes, fromId, toId)
+      distance: explicitDistance ?? calculateEdgeDistance(nodes, fromId, toId)
     });
   }
 

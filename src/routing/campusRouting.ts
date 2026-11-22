@@ -4,6 +4,7 @@ import { getRooms, indoorLeg } from './indoorRouting';
 import { outdoorLeg } from './outdoorRouting';
 import type { IndoorLeg, Room } from './indoorRouting';
 import type { OutdoorLeg } from './outdoorRouting';
+
 export { getRooms } from './indoorRouting';
 
 export type Journey = {
@@ -13,10 +14,11 @@ export type Journey = {
   outdoor: OutdoorLeg | null;
   arrival: IndoorLeg;
 };
+
 const rooms = new Map(
   Object.keys(buildings)
     .flatMap(getRooms)
-    .map((room) => [room.id, room])
+    .map((room) => [room.id, room] as const)
 );
 
 export function planJourney(fromId: string, toId: string): Journey | null {

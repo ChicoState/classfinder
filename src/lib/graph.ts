@@ -23,6 +23,8 @@ export type Edge = {
   weight: number;
   type: EdgeKind;
   isAccessible?: boolean;
+
+  name?: string;
 };
 
 export type Graph = Map<NodeId, Edge[]>;
