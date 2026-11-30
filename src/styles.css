@@ -187,3 +187,51 @@ h1 {
   stroke: white;
   stroke-width: 5;
 }
+
+.class-search {
+  margin-top: 1.5rem;
+}
+
+.class-search h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.class-search-input {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+
+.class-search-input input {
+  font: inherit;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #b9c9be;
+  border-radius: 0.5rem;
+}
+
+.sample-note {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: #5b6b61;
+}
+
+.class-results {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.class-results li {
+  padding: 0.75rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.5rem;
+  background: white;
+}
+
+.class-meta {
+  font-size: 0.9rem;
+  color: #5b6b61;
+}
