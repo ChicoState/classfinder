@@ -30,9 +30,12 @@ jobs:
       - run: npm run typecheck
       - run: npm run coverage
       - run: npx playwright install --with-deps chromium
+      - run: npm run build -- --base=./
       - run: npm run test:e2e
-      - name: Verify application entrypoint exists
-        run: test -f index.html
+        env:
+          PLAYWRIGHT_WEB_SERVER: 'true'
+      - name: Verify built application entrypoint exists
+        run: test -f dist/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

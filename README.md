@@ -98,6 +98,14 @@ See [classroom directions](docs/classroom-directions.md) for the data source, re
 
 The release workflow deploys version tags to GitHub Pages. Before its first release, enable GitHub Pages with **GitHub Actions** as the source and create/protect the `production` environment if an approval gate is wanted. No deployment secret is required for GitHub Pages; the workflow uses GitHub's scoped `GITHUB_TOKEN` permissions.
 
+The release workflow runs `npm run build -- --base=./` and tests the built
+site with `PLAYWRIGHT_WEB_SERVER=true npm run test:e2e`. Relative asset URLs work
+under the `/classfinder/` Pages path with the app's hash-based routing. The release
+uploads only `dist/`; publishing the repository source directly leaves a blank page.
+After merging, open **Actions → Release to GitHub Pages → Run workflow** to deploy
+manually, or push a new `v*` tag. The expected URL is
+`https://chicostate.github.io/classfinder/`.
+
 ## Troubleshooting
 
 - **`docker` is not recognized or the daemon is unavailable:** Start Docker Desktop (or the Docker service) and rerun `docker version`.

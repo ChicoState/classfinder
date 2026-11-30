@@ -74,3 +74,7 @@ application imports where registered; preserve them when updating map data.
   links. Preserve their disclosure and verify on site before claiming accuracy.
 - Run `npm run build` then `PLAYWRIGHT_WEB_SERVER=true npm run test:e2e` to
   exercise the production build with a managed preview server.
+- The release workflow builds with `npm run build -- --base=./` for relative
+  asset URLs under the GitHub Pages `/classfinder/` path, then enables the managed
+  Playwright preview server. Pages must use GitHub Actions as its publishing source;
+  the release artifact is `dist/`, never the repository source.
