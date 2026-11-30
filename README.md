@@ -216,6 +216,11 @@ for each image:
   local positions (largest dot product).
 - `alignment`: how many rooms matched and the median and maximum error in feet.
 
+The building page uses these maps automatically for any floor that has them
+(`src/buildings/floorMaps.ts`): it opens on the facing that points the route's
+first step up the screen, and N/E/S/W buttons turn the map. Floors without
+cadviz maps keep their PDF preview images.
+
 Rooms that students can visit carry `data-room="<number>"`, so an inlined SVG can
 highlight a destination with CSS. Private rooms are never labelled.
 

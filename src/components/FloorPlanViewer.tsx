@@ -2,38 +2,70 @@ import { useState } from 'react';
 import type { Building } from '../buildings/types';
 import type { Node } from '../lib/graph';
 import { toLocalPosition } from '../graph/coordinates';
-//This file is how the floor plans are viewed on the building page. This  will probably end up getting mostly scrapped as this was mostly for the demo.
-//So I don't think I will go into too much depth with my comments.
+import {
+  FACINGS,
+  chooseFacing,
+  getFloorMaps,
+  toMapPoint,
+  type Facing
+} from '../buildings/floorMaps';
 
 type Props = {
   building: Building;
   routeNodes: Node[];
 };
 
+const FACING_NAMES: Record<Facing, string> = {
+  N: 'north',
+  E: 'east',
+  S: 'south',
+  W: 'west'
+};
+
 export default function FloorPlanViewer({ building, routeNodes }: Props) {
-  //The selected floor defaults to the first floor.
-  const [selectedFloor, setSelectedFloor] = useState(building.floors[0].floor);
+  const buildingId = building.graphBuildingId;
+  const inBuilding = routeNodes.filter(
+    (node) => node.buildingId === buildingId
+  );
+  // Open on the floor where the route starts; floor buttons switch floors.
+  const [selectedFloor, setSelectedFloor] = useState(
+    inBuilding[0]?.floorId ?? building.floors[0].floor
+  );
+  // null follows the route; a button press pins a facing.
+  const [pinnedFacing, setPinnedFacing] = useState<Facing | null>(null);
 
   const plan = building.floors.find((floor) => floor.floor === selectedFloor)!;
+  const onFloor = inBuilding.filter((node) => node.floorId === selectedFloor);
+  const maps = getFloorMaps(buildingId, selectedFloor);
+  const facing =
+    maps && (pinnedFacing ?? chooseFacing(maps, onFloor, buildingId));
 
-  const routePoints = routeNodes
-    .filter(
-      (node) =>
-        node.buildingId === building.graphBuildingId &&
-        node.floorId === selectedFloor
-    )
-    .map((node) => ({
-      x:
-        (plan.pdfOrigin.x +
-          toLocalPosition(node.position, building.graphBuildingId).x /
-            plan.feetPerPdfPoint) *
-        plan.pdfPointToImageScale,
-      y:
-        (plan.pdfOrigin.y -
-          toLocalPosition(node.position, building.graphBuildingId).y /
-            plan.feetPerPdfPoint) *
-        plan.pdfPointToImageScale
-    }));
+  let image = {
+    href: plan.image,
+    width: plan.imageWidth,
+    height: plan.imageHeight
+  };
+  let points: Array<{ x: number; y: number }>;
+  if (maps && facing) {
+    const map = maps[facing];
+    image = { href: map.url, width: map.width, height: map.height };
+    points = onFloor.map((node) => toMapPoint(map, node, buildingId));
+  } else {
+    points = onFloor.map((node) => {
+      const local = toLocalPosition(node.position, buildingId);
+      return {
+        x:
+          (plan.pdfOrigin.x + local.x / plan.feetPerPdfPoint) *
+          plan.pdfPointToImageScale,
+        y:
+          (plan.pdfOrigin.y - local.y / plan.feetPerPdfPoint) *
+          plan.pdfPointToImageScale
+      };
+    });
+  }
+  const markerRadius = Math.max(image.width, image.height) / 170;
+  const first = inBuilding[0];
+  const last = inBuilding.at(-1);
 
   return (
     <>
@@ -55,22 +87,50 @@ export default function FloorPlanViewer({ building, routeNodes }: Props) {
         ))}
       </div>
 
+      {maps && (
+        <div className="facing-buttons" role="group" aria-label="Map facing">
+          {FACINGS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-label={`Face ${FACING_NAMES[option]}`}
+              aria-pressed={facing === option}
+              onClick={() => setPinnedFacing(option)}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
+      )}
+
       <svg
         className="floor-plan"
-        viewBox={`0 0 ${plan.imageWidth} ${plan.imageHeight}`}
+        viewBox={`0 0 ${image.width} ${image.height}`}
         role="img"
-        aria-label={`${building.name}, floor ${selectedFloor}`}
+        aria-label={
+          `${building.name}, floor ${selectedFloor}` +
+          (facing ? `, facing ${FACING_NAMES[facing]}` : '')
+        }
       >
-        <image
-          href={plan.image}
-          width={plan.imageWidth}
-          height={plan.imageHeight}
-        />
-        {routePoints.length >= 2 && (
+        <image href={image.href} width={image.width} height={image.height} />
+        {points.length >= 2 && (
           <polyline
             className="route-line"
-            points={routePoints.map(({ x, y }) => `${x},${y}`).join(' ')}
+            points={points.map(({ x, y }) => `${x},${y}`).join(' ')}
           />
+        )}
+        {onFloor.map((node, index) =>
+          node === first || node === last ? (
+            <circle
+              key={node.id}
+              cx={points[index].x}
+              cy={points[index].y}
+              r={markerRadius}
+              className={node === last ? 'route-destination' : 'route-start'}
+            >
+              <title>{node === last ? 'Destination' : 'Start'}</title>
+            </circle>
+          ) : null
         )}
       </svg>
     </>

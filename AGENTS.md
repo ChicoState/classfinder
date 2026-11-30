@@ -28,6 +28,7 @@ This repository has an infrastructure foundation, a React application shell, and
 - `src/data/outdoor/ocon-lang-preview.png` and `ocon-lang-route.md`: explicitly requested graph-only review and loaded Dijkstra traversal (O’Connell room 124 ↔ Langdon room 120, now 387.97 feet, 27 edges, through the east gate without stairs). Labels E–G mark gates. Regenerate with `node tools/outdoor/align-buildings.mjs` and `node tools/outdoor/render-connected-preview.mjs`. PNGs are local artifacts, not imports or commit artifacts. Alignment review limits remain O’Connell scale 1.11667 / max residual 3.60 feet, Langdon scale 1.00393 / max residual 4.01 feet. Full loaded graph now: 4,915 nodes / 10,774 directed edges (2026-10-28 extension). Other unmatched doors remain unconnected. Runtime display/UI changes are explicitly out of scope.
 - `csuc-floor-plans/`: original reference PDFs for digitization.
 - `tools/cadviz/`: offline `npm run cadviz` tool that renders Facilities CAD floor plans into `src/data/<building-id>/maps/` (four SVG facings per floor plus `maps.json` with graph-to-pixel matrices). Not part of the app build. CAD files (DWG/DXF) are under a limited-use agreement: never commit them; only the generated maps may be committed.
+- `src/buildings/floorMaps.ts`: loads cadviz `maps.json` and SVGs; `FloorPlanViewer` prefers them over PDF previews and picks the facing from the route.
 - API/backend, database, and local services: not required by the plan.
 - `.agents/skills/`: local skill instructions.
 
