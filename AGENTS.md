@@ -56,6 +56,9 @@ The pull-request workflow mirrors these checks when application files and tests 
 
 ## Change checklist
 
+- For PR creation and description updates, use `.agents/skills/create-pr/SKILL.md`:
+  always use the `gh` CLI and keep the PR body very concise.
+
 - Keep npm as the sole package manager and retain `package-lock.json`.
 - Keep Docker development-only; GitHub Pages receives static build output, never a production container.
 - Add or update meaningful tests with application behavior, then enforce the coverage threshold selected in the plan.
