@@ -28,7 +28,7 @@ export function toLocalPosition(
   };
 }
 
-// Converts saved building drawing coordinates to the single runtime campus frame.
+// Converts saved building drawing coordinates to the single global campus coordinates.
 export function toGlobalPosition(
   position: Vector2,
   buildingId: string | null

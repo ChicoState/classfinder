@@ -1561,7 +1561,7 @@
     {
       "to": "trinity-1-exit-east-ao",
       "weight": 1,
-      "type": "door",
+      "type": "door-manual",
       "from": "trinity-1-east-entrance-junction",
       "isAccessible": true
     },
@@ -1976,7 +1976,7 @@
     {
       "to": "trinity-1-exit-south-ao",
       "weight": 1,
-      "type": "door",
+      "type": "door-powered",
       "from": "trinity-1-south-stair-approach",
       "isAccessible": true
     },

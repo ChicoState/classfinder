@@ -271,6 +271,8 @@ describe('Holt floor-plan data', () => {
         expect([
           'corridor',
           'door',
+          'door-powered',
+          'door-manual',
           'stairs',
           'elevator',
           'ramp',

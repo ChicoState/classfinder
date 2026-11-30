@@ -2850,7 +2850,7 @@
       "from": "holt-1-exit-north-ao",
       "to": "holt-1-north-entry",
       "weight": 1,
-      "type": "door",
+      "type": "door-powered",
       "isAccessible": true
     },
     {

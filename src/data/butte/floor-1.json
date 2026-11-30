@@ -749,7 +749,7 @@
       "from": "butte-1-hall-north-east",
       "to": "butte-1-exit-north-east-ao",
       "weight": 1,
-      "type": "door",
+      "type": "door-manual",
       "isAccessible": true
     },
     {

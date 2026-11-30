@@ -1036,7 +1036,7 @@
     {
       "to": "tehama-1-exit-north-ao",
       "weight": 1,
-      "type": "door",
+      "type": "door-powered",
       "from": "tehama-1-hall-north-724",
       "isAccessible": true
     },

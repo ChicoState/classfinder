@@ -306,7 +306,7 @@
         }
       ],
       "source": "src/data/acker/floor-1.json",
-      "sourceSha256": "b5728533822e1d8b73993c3a7ff3bbb0265f414c81ce4fe000bb42d80cb42dcd",
+      "sourceSha256": "cf908aa0a7970a32816e573ef943b972824e99499212e47b805d320b3a4a8ab5",
       "date": "2026-10-28"
     },
     "ayres": {
@@ -386,7 +386,7 @@
         }
       ],
       "source": "src/data/ayres/floor-1.json",
-      "sourceSha256": "bcf0a0415d0bfc4cfd08a8c2b3d42ad58b9f9294820516608967e362a0e352fd",
+      "sourceSha256": "68d7aace52c1243590ad396eac9c92ccd1687108f964b29c6281009ca29e5073",
       "date": "2026-10-28"
     },
     "trinity": {
@@ -455,7 +455,7 @@
         }
       ],
       "source": "src/data/trinity/floor-1.json",
-      "sourceSha256": "86b2f86e47892d9a11390c3e9b8bdd2982af669ba72443ba5831982f9beeb0da",
+      "sourceSha256": "dd0a43aab5a22c38ec07cf96cb1198f05df742ed056b9d343dd242b4d475d063",
       "date": "2026-10-28"
     },
     "yolo": {
@@ -577,7 +577,7 @@
         }
       ],
       "source": "src/data/yolo/floor-1.json",
-      "sourceSha256": "3dd763557c59ddc38bf8ff967d1c04c4c858d4dee90798a930dd5c6287a1bd79",
+      "sourceSha256": "550bc5185cdc5c560fa7f1c83d3ae88b752be6ae2ea696d5e27da7b3555198ec",
       "date": "2026-10-28"
     },
     "butte": {
@@ -638,7 +638,7 @@
         }
       ],
       "source": "src/data/butte/floor-1.json",
-      "sourceSha256": "96a26770084a0c23edaf32290ffd6bd145b5c11ef0ce4849eb0f7ad59ada8a52",
+      "sourceSha256": "f08120deed6a96ab887d4d15dc1bc26a0f1dd15570b2c064f83022df27da89a1",
       "date": "2026-10-28"
     },
     "glenn": {
@@ -730,7 +730,7 @@
         }
       ],
       "source": "src/data/glenn/floor-1.json",
-      "sourceSha256": "acf79a1174a8831a8c3872284851bd9ca106f0a6d8eb15e3d527dc807f02fb6e",
+      "sourceSha256": "12e05d4753a8043d57878463eab0fbe64191555aff851d1ece81af364448c009",
       "date": "2026-10-28"
     },
     "modoc": {
@@ -816,7 +816,7 @@
         }
       ],
       "source": "src/data/modoc/floor-1.json",
-      "sourceSha256": "b74592412862e48f153752902e6a93b90c44e4b6597be2f40cc38cd4a16c022e",
+      "sourceSha256": "c67b9c694ea351b269083cf53ca3e62d1208057ab792d6343db5fc11edf4cabc",
       "date": "2026-10-28"
     },
     "tehama": {
@@ -918,7 +918,7 @@
         }
       ],
       "source": "src/data/tehama/floor-1.json",
-      "sourceSha256": "8a3e20cff5dfba41d6bd2e5ff8262b67575703b83ceedb66f5b0ed7abedb87ff",
+      "sourceSha256": "a3d9f2194cae2da43d6dd3472515e5c13dbe13f30d29b133cf3e488ca4b7e44b",
       "date": "2026-10-28"
     },
     "holt": {
@@ -1020,7 +1020,7 @@
         }
       ],
       "source": "src/data/holt/floor-1.json",
-      "sourceSha256": "108fb54f17814b4fda4de7025dc904e61fef7e52793eefeca93bcaa3c55872d8",
+      "sourceSha256": "4467f4a8ba42a2faca532f12298de15a5301643a00642e6de5e871e8882ebe3d",
       "date": "2026-10-28",
       "osmRelationId": 7031762,
       "footprintSource": "tools/outdoor/remaining-footprints-osm.json"
@@ -1089,7 +1089,7 @@
         }
       ],
       "source": "src/data/plumas/floor-1.json",
-      "sourceSha256": "23c1f52e1bd1468b86c3cd063fa2fc526dbc48279b5187299d0ce23009406bdf",
+      "sourceSha256": "e66b357078499033dc5e3dc8f9c97e54ea83611af2edd16fdb023eb10b35f43a",
       "date": "2026-10-28",
       "osmRelationId": 7029746,
       "footprintSource": "tools/outdoor/remaining-footprints-osm.json"

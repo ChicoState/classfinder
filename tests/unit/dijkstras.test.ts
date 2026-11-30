@@ -194,3 +194,42 @@ describe('global campus routes', () => {
     }
   );
 });
+
+it.each([
+  'bridge',
+  'bridge-rough',
+  'bridge-smooth',
+  'door-powered',
+  'door-manual'
+] as const)(
+  'weights and excludes %s independently of generic kinds',
+  (type) => {
+    const start = createNode('start' as NodeId, 0, 0);
+    const goal = createNode('goal' as NodeId, 10, 0);
+    const graph: Graph = new Map([
+      [
+        start.id,
+        [
+          { to: goal.id, type, distance: 1, weight: 1 },
+          { to: goal.id, type: 'corridor', distance: 10, weight: 1 }
+        ]
+      ]
+    ]);
+    expect(calculatePath(graph, start, goal)?.[0].type).toBe(type);
+    expect(calculatePath(graph, start, goal, { [type]: 20 })?.[0].type).toBe(
+      'corridor'
+    );
+    expect(
+      calculatePath(graph, start, goal, { [type]: Infinity })?.[0].type
+    ).toBe('corridor');
+    if (type !== 'bridge')
+      expect(
+        calculatePath(graph, start, goal, {
+          bridge: Infinity,
+          door: Infinity
+        })?.[0].type
+      ).toBe(type);
+    graph.set(start.id, [graph.get(start.id)![0]]);
+    expect(calculatePath(graph, start, goal, { [type]: Infinity })).toBeNull();
+  }
+);

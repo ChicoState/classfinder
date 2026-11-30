@@ -1,6 +1,7 @@
 import { calculatePath, findNodeNearPosition } from './lib/dijkstras';
 import type { Path, PathEdge } from './lib/dijkstras';
-import type { EdgeKind, Node, NodeId, Nodes } from './lib/graph';
+import type { InstructionKind, EdgeWeights, Node, NodeId, Nodes } from './lib/graph';
+import { instructionKinds } from './lib/graph';
 import { dot, cross, magnitude, subtract } from './lib/vector2';
 import type { Vector2 } from './lib/vector2';
 import { loadGraphFromData } from './graph/graphLoader';
@@ -30,7 +31,12 @@ type InstructionContext = {
 
 type InstructionFormatter = (context: InstructionContext) => Instruction;
 
-const directionalEdgeTypes = new Set<EdgeKind>(['corridor', 'outdoor', 'door']);
+const directionalEdgeTypes = new Set<InstructionKind>([
+  'corridor',
+  'outdoor',
+  'door',
+  'bridge'
+]);
 
 function ordinal(value: number): string {
   const names = [
@@ -76,7 +82,7 @@ function doorInstruction(turn: Turn): Instruction {
   return `Go through the doorway on your ${turn}.`;
 }
 
-const instructionFormatters: Record<EdgeKind, InstructionFormatter> = {
+const instructionFormatters: Record<InstructionKind, InstructionFormatter> = {
   corridor: ({ turn, skippedTurns, nextTurn, distance }) =>
     movementInstruction(
       turn,
@@ -95,6 +101,7 @@ const instructionFormatters: Record<EdgeKind, InstructionFormatter> = {
       ? 'Take the elevator.'
       : `Take the elevator to floor ${toNode.floorId}.`,
   ramp: () => 'Use the ramp.',
+  bridge: () => 'Cross the bridge.',
   outdoor: ({ turn, skippedTurns, nextTurn, distance }) =>
     movementInstruction(turn, skippedTurns, 'outdoors', nextTurn, distance)
 };
@@ -117,8 +124,8 @@ function findEdgeTurnAngle(
 ): [number, number] {
   if (
     !previousEdge ||
-    !directionalEdgeTypes.has(previousEdge.type) ||
-    !directionalEdgeTypes.has(edge.type)
+    !directionalEdgeTypes.has(instructionKinds[previousEdge.type]) ||
+    !directionalEdgeTypes.has(instructionKinds[edge.type])
   ) {
     return [0, 0];
   }
@@ -187,7 +194,9 @@ function countSkippedTurns(
       if (
         exit.to === previous.from ||
         exit.to === edge.to ||
-        !['corridor', 'ramp', 'outdoor'].includes(exit.type)
+        !['corridor', 'ramp', 'outdoor', 'bridge'].includes(
+          instructionKinds[exit.type]
+        )
       )
         continue;
 
@@ -236,6 +245,7 @@ function createReadablePath(
   let i = 0;
   while (i < path.length) {
     const edge = path[i];
+    const instructionKind = instructionKinds[edge.type];
 
     let nextEdgeIndex = i + 1;
     while (nextEdgeIndex < path.length) {
@@ -245,9 +255,9 @@ function createReadablePath(
       const [turnAngle] = findEdgeTurnAngle(previousEdge, nextEdge, nodes);
 
       if (
-        nextEdge.type !== edge.type ||
+        instructionKinds[nextEdge.type] !== instructionKind ||
         turnAngle > 30 ||
-        edge.type === 'door'
+        instructionKind === 'door'
       ) {
         break;
       }
@@ -259,14 +269,14 @@ function createReadablePath(
     // Find and show the next turn, before reaching the target turn.
     const nextTurn =
       nextEdge &&
-      nextEdge.type === edge.type &&
+      instructionKinds[nextEdge.type] === instructionKind &&
       requireNode(nodes, nextEdge.from).isJunction
         ? classifyTurn(
             ...findEdgeTurnAngle(path[nextEdgeIndex - 1], nextEdge, nodes)
           )
         : 'straight';
 
-    const formatter = instructionFormatters[edge.type];
+    const formatter = instructionFormatters[instructionKind];
     const instruction = formatter({
       fromNode: requireNode(nodes, edge.from),
       turn: classifyTurn(
@@ -301,7 +311,8 @@ function createReadablePath(
 
 export function getReadableInstructionsBetweenNodes(
   startNodeId: NodeId,
-  endNodeId: NodeId
+  endNodeId: NodeId,
+  edgeWeights: EdgeWeights = {}
 ): ReadablePath | null {
   const startNode = nodes.get(startNodeId);
   const endNode = nodes.get(endNodeId);
@@ -310,7 +321,7 @@ export function getReadableInstructionsBetweenNodes(
     return null;
   }
 
-  const path = calculatePath(graph, startNode, endNode);
+  const path = calculatePath(graph, startNode, endNode, edgeWeights);
   return path ? createReadablePath(path, nodes, endNode) : null;
 }
 
@@ -322,7 +333,8 @@ export function getReadableInstructions(
   endY: number,
   endFloor: number,
   startBuildingId: string | null = null,
-  endBuildingId: string | null = null
+  endBuildingId: string | null = null,
+  edgeWeights: EdgeWeights = {}
 ): ReadablePath | null {
   const startNodes: Nodes = startBuildingId
     ? new Map(
@@ -350,5 +362,9 @@ export function getReadableInstructions(
     return null;
   }
 
-  return getReadableInstructionsBetweenNodes(startNode.id, endNode.id);
+  return getReadableInstructionsBetweenNodes(
+    startNode.id,
+    endNode.id,
+    edgeWeights
+  );
 }

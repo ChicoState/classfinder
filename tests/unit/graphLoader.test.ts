@@ -1,3 +1,4 @@
+import { instructionKinds } from '../../src/lib/graph';
 import { describe, expect, it } from 'vitest';
 
 import floor1 from '../../src/data/ocon/floor-1.json';
@@ -89,14 +90,7 @@ describe('loadGraphFromData', () => {
         distance,
         to: from
       });
-      expect([
-        'corridor',
-        'door',
-        'stairs',
-        'elevator',
-        'ramp',
-        'outdoor'
-      ]).toContain(edge.type);
+      expect(Object.keys(instructionKinds)).toContain(edge.type);
       expect(edge.weight).toBeGreaterThanOrEqual(0);
     }
   });

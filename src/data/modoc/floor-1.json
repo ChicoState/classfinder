@@ -1384,7 +1384,7 @@
       "from": "modoc-1-hall-west-147",
       "to": "modoc-1-exit-north-wheelchair",
       "weight": 1,
-      "type": "door",
+      "type": "door-manual",
       "isAccessible": true
     },
     {
@@ -1487,7 +1487,7 @@
       "from": "modoc-1-hall-west-980",
       "to": "modoc-1-exit-southwest-ao",
       "weight": 1,
-      "type": "door",
+      "type": "door-powered",
       "isAccessible": true
     },
     {
@@ -1632,7 +1632,7 @@
       "from": "modoc-1-hall-east-1318",
       "to": "modoc-1-exit-southeast-wheelchair",
       "weight": 1,
-      "type": "door",
+      "type": "door-manual",
       "isAccessible": true
     },
     {

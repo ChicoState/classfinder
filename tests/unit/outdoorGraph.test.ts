@@ -104,7 +104,9 @@ describe('standalone campus outdoor graph', () => {
       expect(ids.has(edge.from) && ids.has(edge.to)).toBe(true);
       expect(edge).not.toHaveProperty('distance');
       expect(edge.weight).toBe(1);
-      expect(['outdoor', 'stairs']).toContain(edge.type);
+      expect(['outdoor', 'stairs', 'bridge-rough', 'bridge-smooth']).toContain(
+        edge.type
+      );
       const from = nodes.get(edge.from as NodeId)!;
       const to = nodes.get(edge.to as NodeId)!;
       const distance = Math.hypot(
@@ -180,4 +182,104 @@ describe('standalone campus outdoor graph', () => {
     expect(freshNodes.get(id)?.position).toEqual(outdoor.nodes[0].position);
     expect(freshGraph.get(id)!.length).toBeGreaterThan(0);
   });
+});
+
+it('classifies included bridges by source material while retaining stairs', () => {
+  const edgeByPair = new Map(
+    outdoor.edges.map((e) => [[e.from, e.to].sort().join('|'), e])
+  );
+  const counts = new Map<string, number>();
+  for (const way of outdoor.metadata.sourceWays) {
+    const tags = way.tags as Record<string, string | undefined>;
+    if (!tags.bridge || tags.bridge === 'no') continue;
+    const expected =
+      tags.highway === 'steps'
+        ? 'stairs'
+        : tags.surface === 'wood'
+          ? 'bridge-rough'
+          : 'bridge-smooth';
+    counts.set(expected, (counts.get(expected) ?? 0) + 1);
+    for (let i = 1; i < way.nodeIds.length; i++) {
+      expect(
+        edgeByPair.get([way.nodeIds[i - 1], way.nodeIds[i]].sort().join('|'))
+          ?.type
+      ).toBe(expected);
+    }
+  }
+  expect(counts.get('bridge-rough')).toBe(2);
+  expect(counts.get('bridge-smooth')).toBeGreaterThan(0);
+  expect(counts.get('stairs')).toBe(1);
+});
+
+it('loads every reviewed door classification in both directions and leaves unreviewed doors generic', () => {
+  const { matches } = JSON.parse(
+    readFileSync('tools/outdoor/door-classifications.json', 'utf8')
+  ) as {
+    matches: {
+      markerId: string;
+      type: string;
+      edges: { file: string; from: string; to: string }[];
+    }[];
+  };
+  const snapshot = JSON.parse(
+    readFileSync('tools/outdoor/accessible-entrances.json', 'utf8')
+  ) as {
+    records: { id: number; shape: { latlngs: number[][] } }[];
+  };
+  const [graph] = loadGraphFromData();
+  const reviewed = new Set<string>();
+  for (const match of matches) {
+    const [record, index] = match.markerId.split('-').map(Number);
+    expect(
+      snapshot.records.find((r) => r.id === record)?.shape.latlngs[index - 1]
+    ).toHaveLength(2);
+    expect(match.type).toBe(record === 363322 ? 'door-powered' : 'door-manual');
+    for (const edge of match.edges) {
+      const data = JSON.parse(readFileSync(edge.file, 'utf8')) as {
+        edges: { from: string; to: string; type: string }[];
+      };
+      expect(
+        data.edges.find((e) => e.from === edge.from && e.to === edge.to)?.type
+      ).toBe(match.type);
+      expect(
+        graph.get(edge.from as NodeId)?.find((e) => e.to === edge.to)?.type
+      ).toBe(match.type);
+      expect(
+        graph.get(edge.to as NodeId)?.find((e) => e.to === edge.from)?.type
+      ).toBe(match.type);
+      reviewed.add([edge.from, edge.to].sort().join('|'));
+    }
+  }
+  for (const [from, edges] of graph)
+    for (const edge of edges) {
+      if (edge.type === 'door-powered' || edge.type === 'door-manual')
+        expect(reviewed.has([from, edge.to].sort().join('|'))).toBe(true);
+    }
+  expect(
+    graph.get('ocon-1-exit-lower-ao' as NodeId)?.every((e) => e.type === 'door')
+  ).toBe(true);
+});
+
+it('preserves the pre-classification geometry, weights and accessibility evidence', () => {
+  const { unchangedGraphSha256 } = JSON.parse(
+    readFileSync('tools/outdoor/door-classifications.json', 'utf8')
+  ) as { unchangedGraphSha256: Record<string, string> };
+  for (const [file, expected] of Object.entries(unchangedGraphSha256)) {
+    const data = JSON.parse(readFileSync(file, 'utf8')) as {
+      nodes?: unknown[];
+      edges: { type: string; [key: string]: unknown }[];
+    };
+    const unchanged = {
+      nodes: data.nodes ?? [],
+      edges: data.edges.map((edge) =>
+        Object.fromEntries(
+          Object.entries(edge).filter(([key]) => key !== 'type')
+        )
+      )
+    };
+    expect(
+      createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),
+      file
+    ).toBe(expected);
+  }
 });

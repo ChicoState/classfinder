@@ -53,7 +53,14 @@ describe('Glenn floor plans', () => {
       pairs.add(pair);
       expect(edge).not.toHaveProperty('distance');
       expect(edge.weight).toBe(1);
-      expect(['corridor', 'door', 'stairs', 'elevator']).toContain(edge.type);
+      expect([
+        'corridor',
+        'door',
+        'door-powered',
+        'door-manual',
+        'stairs',
+        'elevator'
+      ]).toContain(edge.type);
       const distance = Math.hypot(
         a.position.x - b.position.x,
         a.position.y - b.position.y
