@@ -1,5 +1,6 @@
 import BuildingPage from './pages/BuildingPage';
 import CampusMap from './components/CampusMap';
+import ClassSearch from './components/ClassSearch';
 import { Route, Routes } from 'react-router';
 
 function HomePage() {
@@ -14,10 +15,7 @@ function HomePage() {
               Enter your class schedule to get clear directions between campus
               buildings.
             </p>
-            <div className="setup-note" role="status">
-              Your ClassFinder workspace is ready for the class-entry
-              experience.
-            </div>
+            <ClassSearch />
           </div>
           <figure className="campus-map">
             <CampusMap />

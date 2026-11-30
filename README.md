@@ -10,6 +10,7 @@ ClassFinder will help students enter classes and receive campus directions. The 
 - `scripts/` — infrastructure verification and the existing OSM source collector.
 - `tools/outdoor/` — offline outdoor graph generation and preview rendering.
 - `tools/cadviz/` — offline tool that turns Facilities CAD drawings into floor-map SVGs (the drawings never enter the repository).
+- `tools/courses/` — generates the sample class schedule in `src/courses/`.
 - `index.html` — Vite's browser document shell.
 - `src/` — React application source, with `main.tsx` as the entrypoint, `App.tsx` as the root component, shared graph contracts in `lib/graph.ts`, and graph-assembly helpers in `graph/`.
 - `src/data/` — bundled floor-plan JSON and a local visual verification preview; `src/data/<building-id>/maps/` holds generated floor maps.
@@ -216,6 +217,11 @@ for each image:
   local positions (largest dot product).
 - `alignment`: how many rooms matched and the median and maximum error in feet.
 
+The building page uses these maps automatically for any floor that has them
+(`src/buildings/floorMaps.ts`): it opens on the facing that points the route's
+first step up the screen, and N/E/S/W buttons turn the map. Floors without
+cadviz maps keep their PDF preview images.
+
 Rooms that students can visit carry `data-room="<number>"`, so an inlined SVG can
 highlight a destination with CSS. Private rooms are never labelled.
 
@@ -225,6 +231,27 @@ repository. cadviz reads only room outlines, numbers and types, door swings,
 floor notes, accessibility symbols and survey points (used only to orient the
 plan); restricted layers (telecom, electrical, mechanical, plumbing, structural,
 fire protection) and title blocks are skipped unread.
+
+## Class search (sample schedule)
+
+The home page searches classes by course code (`CSCI 430`, `csci430`), subject,
+title words or room (`Holt 161`), and links each result to indoor directions
+for its room (`/buildings/<id>?to=<room node id>`) when the building has an
+indoor map. Results in other buildings say the indoor map is coming soon.
+
+There is no public Chico State class feed (class search needs a Student Center
+login), so `src/courses/sample-schedule.json` holds **randomly generated sample
+classes** placed in real numbered rooms from the bundled graphs. The page says
+so, and the file is marked `"sample": true`. Regenerate it after graph changes
+with:
+
+```sh
+node tools/courses/generate-sample-schedule.mjs
+```
+
+The output is deterministic, and `tests/unit/classSearch.test.ts` checks that
+every class sits in a real room and that no room is double-booked. A real
+schedule export can replace the file later in the same shape.
 
 ## Getting Started
 

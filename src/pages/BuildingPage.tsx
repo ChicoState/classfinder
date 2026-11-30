@@ -1,4 +1,4 @@
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useMemo, useState } from 'react';
 import { buildings } from '../buildings/registry';
 import FloorPlanViewer from '../components/FloorPlanViewer';
@@ -9,12 +9,18 @@ import type { Building } from '../buildings/types';
 
 const [graph, nodes] = loadGraphFromData();
 
-function BuildingDirections({ building }: { building: Building }) {
+function BuildingDirections({
+  building,
+  destination
+}: {
+  building: Building;
+  destination?: string;
+}) {
   const [startNodeId, setStartNodeId] = useState(
     building.demoRoute.startNodeId
   );
   const [endNodeId, setEndNodeId] = useState(
-    building.demoRoute.destinationNodeId
+    destination ?? building.demoRoute.destinationNodeId
   );
   const availableNodes = useMemo(
     () =>
@@ -77,6 +83,7 @@ function BuildingDirections({ building }: { building: Building }) {
 
 export default function BuildingPage() {
   const { buildingId } = useParams();
+  const [searchParams] = useSearchParams();
   const building = buildingId && buildings[buildingId];
 
   if (!building) {
@@ -88,5 +95,17 @@ export default function BuildingPage() {
     );
   }
 
-  return <BuildingDirections key={building.id} building={building} />;
+  // ?to=<node id> (from class search) sets the destination when it is in this building.
+  const to = searchParams.get('to') ?? undefined;
+  const destination =
+    to && nodes.get(to as NodeId)?.buildingId === building.graphBuildingId
+      ? to
+      : undefined;
+  return (
+    <BuildingDirections
+      key={`${building.id}:${destination ?? ''}`}
+      building={building}
+      destination={destination}
+    />
+  );
 }
