@@ -102,9 +102,20 @@ The release workflow runs `npm run build -- --base=./` and tests the built
 site with `PLAYWRIGHT_WEB_SERVER=true npm run test:e2e`. Relative asset URLs work
 under the `/classfinder/` Pages path with the app's hash-based routing. The release
 uploads only `dist/`; publishing the repository source directly leaves a blank page.
-After merging, open **Actions → Release to GitHub Pages → Run workflow** to deploy
-manually, or push a new `v*` tag. The expected URL is
-`https://chicostate.github.io/classfinder/`.
+
+Open the published site at **https://chicostate.github.io/classfinder/**. Opening
+the site does not require running a workflow; deploy again only to publish changes.
+
+To deploy before merging, set **Settings → Pages → Source → GitHub Actions**, then
+open **Actions → Release to GitHub Pages → Run workflow**, select
+`feature/deploy-github-pages`, and run it. After merging, select `main` instead,
+or push a new `v*` tag.
+
+Deployment history (2026-11-30): publishing `feature/deploy-github-pages` from
+`/(root)` initially served raw source and showed a white page despite passing
+Actions. The branch was then deployed successfully through a manual
+`workflow_dispatch` run of **Release to GitHub Pages**:
+[successful release run](https://github.com/ChicoState/classfinder/actions/runs/46507039311).
 
 ## Troubleshooting
 
