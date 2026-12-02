@@ -12,9 +12,10 @@ export type EdgeKind =
 
 export type Node = {
   id: NodeId;
-  buildingId: string | null;
+  buildingId: string;
   floorId: number;
   position: Vector2;
+  isJunction?: true;
 };
 
 export type Edge = {
@@ -23,8 +24,6 @@ export type Edge = {
   weight: number;
   type: EdgeKind;
   isAccessible?: boolean;
-
-  name?: string;
 };
 
 export type Graph = Map<NodeId, Edge[]>;

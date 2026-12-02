@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { buildings } from '../buildings/registry';
 import { getRooms, planJourney } from '../routing/campusRouting';
-import type { Journey } from '../routing/campusRouting';
-import type { IndoorLeg } from '../routing/indoorRouting';
+import type { IndoorLeg, Journey } from '../routing/campusRouting';
 import CampusMap from './CampusMap';
 import AsciiWalker from './AsciiWalker';
 import FloorPlanViewer from './FloorPlanViewer';
@@ -172,7 +171,7 @@ export default function JourneyPlanner({
                 <IndoorDirections
                   buildingId={journey.from.buildingId}
                   leg={journey.departure}
-                  arrival="Exit the building at the marked entrance on the campus map."
+                  arrival="Follow the route out to the campus path."
                 />
               </section>
               <h3>2. Walk to {buildings[journey.to.buildingId].name}</h3>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getRooms, planJourney } from '../../src/routing/campusRouting';
+import { loadGraphFromData } from '../../src/graph/graphLoader';
 
 describe('classroom journeys', () => {
   it('lists numbered rooms once with readable labels', () => {
@@ -11,12 +12,30 @@ describe('classroom journeys', () => {
     expect(new Set(rooms.map((room) => room.label)).size).toBe(rooms.length);
   });
   it('connects rooms through exits and mapped outdoor paths', () => {
-    const journey = planJourney('ocon-2-room-208', 'langdon-2-room-206');
+    const journey = planJourney('ocon-2-room-208', 'lang-2-room-206');
     expect(journey).not.toBeNull();
     expect(journey!.departure!.nodes[0].id).toBe('ocon-2-room-208');
     expect(journey!.outdoor!.positions.length).toBeGreaterThan(2);
-    expect(journey!.arrival.nodes.at(-1)!.id).toBe('langdon-2-room-206');
+    expect(journey!.arrival.nodes.at(-1)!.id).toBe('lang-2-room-206');
     expect(journey!.outdoor!.feet).toBeGreaterThan(0);
+    const [graph] = loadGraphFromData();
+    const departureDoor = journey!.departure!.nodes.at(-1)!;
+    const arrivalDoor = journey!.arrival.nodes[0];
+    const outdoorEdges = journey!
+      .outdoor!.nodes.slice(1)
+      .map((node, index) =>
+        graph
+          .get(journey!.outdoor!.nodes[index].id)!
+          .find((edge) => edge.to === node.id)
+      );
+    expect(journey!.outdoor!.nodes[0].id).toBe(departureDoor.id);
+    expect(journey!.outdoor!.nodes.at(-1)!.id).toBe(arrivalDoor.id);
+    expect(
+      journey!
+        .outdoor!.nodes.slice(1, -1)
+        .every((node) => node.buildingId === 'outside')
+    ).toBe(true);
+    expect(outdoorEdges.every(Boolean)).toBe(true);
   });
   it('keeps same-building directions indoors', () => {
     const journey = planJourney('ocon-1-room-114', 'ocon-2-room-208');

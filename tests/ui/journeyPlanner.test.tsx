@@ -21,7 +21,7 @@ afterEach(cleanup);
 
 function chooseRoute(
   destinationBuilding = 'langdon',
-  destinationRoom = 'langdon-2-room-206'
+  destinationRoom = 'lang-2-room-206'
 ) {
   fireEvent.change(screen.getByLabelText('From room'), {
     target: { value: 'ocon-1-room-114' }
@@ -50,7 +50,7 @@ describe('journey planner', () => {
     expect(
       screen.getByRole('img', { name: /Langdon Engineering Center, floor 1/ })
     ).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Floor 2' }).at(-1)!);
+    fireEvent.click(screen.getAllByRole('tab', { name: 'Floor 2' }).at(-1)!);
     expect(
       screen.getByRole('img', { name: /Langdon Engineering Center, floor 2/ })
     ).toBeTruthy();

@@ -1,50 +1,84 @@
 # Tehama Hall (`tehama`)
 
-Generated 2026-10-27 from all supplied Tehama floor plans. No existing Tehama dataset or conflicting application building ID was found.
+## Indoor junction audit — 2026-11-04 (completed)
 
-## Sources and outputs
+Inspected the saved graph against every supplied source floor page and temporary
+source overlays. Three-way Ts and forks count as well as crossroads. Room-door
+spurs, standalone bends and vertical transfers alone are not circulation junctions.
+The campus outdoor dataset is excluded by user instruction.
 
-- `csuc-floor-plans/Tehama/tehama-1.pdf`: first floor, dated 2008-08-05, sheet 2 of 5.
-- `csuc-floor-plans/Tehama/tehama-2.pdf`: second floor, dated 2008-08-05, sheet 3 of 5.
-- `csuc-floor-plans/Tehama/tehama-3.pdf`: third floor, dated 2008-08-05, sheet 4 of 5.
-- Each PDF has one 612 × 792 point page, rotation 0. Labels are vector outlines; text extraction is empty. All were visually inspected, including enlarged doorway details.
-- Each prints `1 inch = 30 feet`: use 30/72 feet per native PDF point, or 30/144 feet per pixel in the 2× inspection render.
-- `src/data/tehama/floor-1.json`: 109 nodes, 113 within-floor edges.
-- `src/data/tehama/floor-2.json`: 161 nodes, 165 within-floor edges.
-- `src/data/tehama/floor-3.json`: 182 nodes, 185 within-floor edges.
-- `src/data/tehama/connections.json`: 9 adjacent-floor links.
-- Three explicitly requested `floor-<n>-preview.png` files overlay the final saved JSON on source plans. These are local review aids, not application imports or commit artifacts.
+Marked source-supported cross-passage and gallery Ts on all three floors. Where a degree-2 corridor alias occupied the intersection itself, its approach was moved up to two feet along its existing unobstructed branch to give a nonzero initial vector; doorway and transfer positions were preserved. Remaining redundant coincident nodes were merged. This avoids zero-length junction headings without storing bearings.
 
-## Coordinates and alignment
+### floor-1.json
 
-Origin: `tehama-1-exit-north-ao`, the AO-marked northeast exterior double door beside room 106. Native first-floor PDF coordinate is **(362, 139)** from top-left. Positive X is drawing-right and positive Y drawing-up. Coordinates are approximate local feet, not GPS or surveyed positions.
+Source: csuc-floor-plans/Tehama/tehama-1.pdf; page 1 of each PDF.
+Date: 2008-08-05. Units: feet; conversion 0.4166666666666667 feet/PDF point.
+Origin: `tehama-1-exit-north-ao`; projected native PDF origin (362, 139).
+Axes: drawing-right X / drawing-up Y. Existing floor/building alignment is retained;
+its transform and landmarks are recorded in the floor metadata.
 
-Translation to first-floor PDF coordinates:
+| Junction ID | Native PDF point (top-left) |
+| --- | --- |
+| `tehama-1-hall-north-553` | (276.51, 158.99) |
+| `tehama-1-hall-main-1115` | (276.51, 557.51) |
+| `tehama-1-hall-main-427` | (276.51, 213.50) |
 
-| Floor | PDF translation (points) | Projected origin in its PDF |
-| --- | --- | --- |
-| 1 | (0, 0) | (362, 139) |
-| 2 | (-32, -16) | (394, 155) |
-| 3 | (-12.5, +6.5) | (374.5, 132.5) |
+Corrected circulation point positions: `tehama-1-hall-main-318`, `tehama-1-hall-south-553`. Doorway positions and the origin were preserved.
+### floor-2.json
 
-Scale 1 and rotation 0 across floors. North stair landings and the two elevator shafts support these translations. Elevator doorway landmarks in the 2× source renders are (616,451)/(656,451), (679,480)/(723,480), and (640,437)/(684,437). Small manual/source residuals remain. The southern stair is a secondary landmark: its floor-2 landing retains about 5 feet of displacement relative to floor 1 after alignment. Preserve actual drawn landing geometry instead of forcing every transfer endpoint to coincide. Upper-floor origins are projections of the same floor-1 entrance, not upper-floor exits.
+Source: csuc-floor-plans/Tehama/tehama-2.pdf; page 1 of each PDF.
+Date: 2008-08-05. Units: feet; conversion 0.4166666666666667 feet/PDF point.
+Origin: `tehama-1-exit-north-ao`; projected native PDF origin (394, 155).
+Axes: drawing-right X / drawing-up Y. Existing floor/building alignment is retained;
+its transform and landmarks are recorded in the floor metadata.
 
-## Topology and access observations
+| Junction ID | Native PDF point (top-left) |
+| --- | --- |
+| `tehama-2-hall-west-644` | (176.01, 321.99) |
+| `tehama-2-hall-east-644` | (335.01, 321.99) |
+| `tehama-2-hall-west-1154` | (176.01, 576.99) |
+| `tehama-2-hall-east-1154` | (335.01, 576.99) |
+| `tehama-2-hall-north-771` | (385.50, 174.01) |
+| `tehama-2-hall-stair-east-389` | (385.50, 194.50) |
+| `tehama-2-hall-east-540` | (335.01, 270.01) |
 
-- North and south stair cores and two separate elevator shafts connect floors 1–2 and 2–3. Elevator purposes and access restrictions are unspecified. No floor beyond the supplied three is inferred from stair UP/DN arrows or sheet counts.
-- The separate west stair appears only on floors 1 and 2. Its second-floor approach is from the east corridor, above the women restroom; a direct line from the cross-corridor would pass through that restroom.
-- First-floor west doors 130–134 open to exterior circulation beneath the shown canopy. The exterior route joins the north and south entrance passages. It does not imply a campus path.
-- First-floor 131A is entered through 131; 132A through 132B; 133A through 133. 132B also links 132 and 116. Unnumbered storage opens from 132 and a small service closet opens from 116. Interior entrances between 133/116 and 134/118 are retained.
-- East first-floor 101A–E are reached through 101. Room 105 has its own north entrance.
-- Second-floor 214 is reached through 212. 224A, 230A, and 228A are reached through their respective parent rooms. Both entrances of 210 and 226 are retained. 201B has a lobby door and a door to 201.
-- Third-floor west office groups use short corridor branches. 322A opens through 322. 340 connects to 346; the interior route bends below the 346A partition.
-- Third-floor 303A and 303B label one open suite without a dividing wall. The interior bend passes east of 301B. 301B opens into that suite; 301A opens into 301.
-- Small unnumbered service recess north of the third-floor men restroom has no confirmed door and is omitted. Dashed equipment is not treated as circulation.
-- Only the first-floor AO entrance approach is marked accessible true. Stair movements are false; elevator and other accessibility remain unknown.
-- Undirected edges are stored once with weight 1. The existing loader computes distances from rounded positions, including transfers. No vertical rise, effort, or elevator waiting cost is added.
+Corrected circulation point positions: `tehama-2-hall-cross-352`, `tehama-2-hall-cross-670`, `tehama-2-hall-south-352`, `tehama-2-hall-south-670`, `tehama-2-hall-stair-east-348`, `tehama-2-hall-northeast-771`. Doorway positions and the origin were preserved.
+### floor-3.json
 
-## Validation
+Source: csuc-floor-plans/Tehama/tehama-3.pdf; page 1 of each PDF.
+Date: 2008-08-05. Units: feet; conversion 0.4166666666666667 feet/PDF point.
+Origin: `tehama-1-exit-north-ao`; projected native PDF origin (374.5, 132.5).
+Axes: drawing-right X / drawing-up Y. Existing floor/building alignment is retained;
+its transform and landmarks are recorded in the floor metadata.
 
-All three overlays were inspected and corrected against the source openings. Automated integrity, loader expansion, full-building reachability, real Dijkstra, floor/building-filtered snapping, parent-room access, shaft-range, attribute-preservation, and load-independence checks are in `tests/unit/tehamaGraph.test.ts`. Execution: all 61 tests in 12 files passed (including all 4 Tehama tests); lint, TypeScript, production build, coverage thresholds, infrastructure smoke check, and Docker Compose configuration passed. Coverage: 92.25% statements, 89.55% branches, 85.71% functions, 92.02% lines. Playwright completed with no E2E tests present. Targeted formatting of Tehama JSON/tests passed. Repository-wide formatting fails on the existing malformed expression in `.github/workflows/pr-checks.yml` and existing style issues in README, the Plumas renderer, graph.ts, main.tsx, and styles.css; unrelated files were not reformatted. `git diff --check` passed.
+| Junction ID | Native PDF point (top-left) |
+| --- | --- |
+| `tehama-3-hall-west-311` | (159.51, 155.49) |
+| `tehama-3-hall-north-576` | (288.00, 155.49) |
+| `tehama-3-hall-north-725` | (362.50, 155.49) |
+| `tehama-3-hall-west-1108` | (159.51, 553.99) |
+| `tehama-3-hall-east-1108` | (315.00, 553.99) |
+| `tehama-3-hall-center-410` | (288.00, 205.00) |
+| `tehama-3-hall-center-497` | (288.00, 248.49) |
+| `tehama-3-hall-west-675` | (159.51, 337.51) |
+| `tehama-3-hall-west-776` | (159.51, 388.00) |
+| `tehama-3-hall-west-872` | (159.51, 436.00) |
 
-Current access permissions, elevator service, and accessibility certification cannot be established from these dated drawings.
+Corrected circulation point positions: `tehama-3-hall-north-319`, `tehama-3-hall-center-311`, `tehama-3-hall-stair-east-311`, `tehama-3-hall-south-319`, `tehama-3-hall-south-630`, `tehama-3-hall-cluster-a-319`, `tehama-3-hall-cluster-b-319`, `tehama-3-hall-cluster-c-319`. Doorway positions and the origin were preserved.
+
+Merged redundant coincident nodes (old → retained):
+
+- `tehama-1-hall-east-725` → `tehama-1-hall-north-725`
+- `tehama-1-hall-north-667` → `tehama-1-room-105`
+- `tehama-2-hall-west-348` → `tehama-2-hall-north-352`
+- `tehama-2-hall-northeast-889` → `tehama-2-room-203`
+
+Focused validation preserves every original connected component after resolving
+merged IDs. All 34 floors have distinct node positions within a floor. Marked
+intersections have nonzero immediate segments and distinct circulation headings;
+production-loader tests preserve every marker. Origins, building transforms,
+transfer chains, weights and accessibility evidence are retained. No final preview
+under src/data was refreshed. No stored exit lists, headings or grouping fields
+were added. The existing PDFs remain approximate and do not establish current
+access or furnishing-dependent paths through open rooms/lobbies. Instruction
+wording and ordinal turn generation remain outside this data audit.

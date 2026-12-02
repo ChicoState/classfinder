@@ -479,7 +479,7 @@ h1 {
   }
 }
 
-.floor-tabs button[aria-pressed='true'] {
+.floor-tabs button[aria-selected='true'] {
   background: #17624f;
   color: white;
 }

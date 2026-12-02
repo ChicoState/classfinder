@@ -14,7 +14,7 @@ test('generated directions show both building maps before clicking the building'
     .selectOption('langdon');
   await page
     .getByRole('combobox', { name: 'To room', exact: true })
-    .selectOption('langdon-2-room-206');
+    .selectOption('lang-2-room-206');
   await page
     .getByRole('button', { name: 'Get directions', exact: true })
     .click();
@@ -46,10 +46,7 @@ test('generated directions show both building maps before clicking the building'
       exact: true
     })
   ).toBeVisible();
-  await page
-    .getByRole('button', { name: 'Floor 2', exact: true })
-    .last()
-    .click();
+  await page.getByRole('tab', { name: 'Floor 2', exact: true }).last().click();
   await expect(
     page.getByRole('img', {
       name: 'Langdon Engineering Center, floor 2',

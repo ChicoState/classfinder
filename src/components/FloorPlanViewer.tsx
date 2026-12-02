@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import type { Building } from '../buildings/types';
+import { toLocalPosition } from '../graph/coordinates';
 import type { Node } from '../lib/graph';
 
 type Props = { building: Building; routeNodes: Node[] };
 
 export default function FloorPlanViewer({ building, routeNodes }: Props) {
   const [selectedFloor, setSelectedFloor] = useState(
-    routeNodes[0]?.floorId ?? building.floors[0].floor
+    routeNodes.find((node) => node.buildingId === building.graphBuildingId)
+      ?.floorId ?? building.floors[0].floor
   );
   const plan = building.floors.find((floor) => floor.floor === selectedFloor)!;
   // Keep floor changes and the two Acker source sheets as separate lines.
@@ -15,12 +17,16 @@ export default function FloorPlanViewer({ building, routeNodes }: Props) {
   let previousSheet = -1;
   let previousOnFloor = false;
   for (const node of routeNodes) {
-    if (node.floorId !== selectedFloor) {
+    if (
+      node.buildingId !== building.graphBuildingId ||
+      node.floorId !== selectedFloor
+    ) {
       previousOnFloor = false;
       continue;
     }
-    let x = plan.pdfOrigin.x + node.position.x / plan.feetPerPdfPoint;
-    let y = plan.pdfOrigin.y - node.position.y / plan.feetPerPdfPoint;
+    const local = toLocalPosition(node.position, building.graphBuildingId);
+    let x = plan.pdfOrigin.x + local.x / plan.feetPerPdfPoint;
+    let y = plan.pdfOrigin.y - local.y / plan.feetPerPdfPoint;
     const sheet = plan.continuation && y > plan.continuation.belowPdfY ? 1 : 0;
     if (sheet && plan.continuation) {
       x += plan.continuation.translation.x;
@@ -43,12 +49,17 @@ export default function FloorPlanViewer({ building, routeNodes }: Props) {
 
   return (
     <>
-      <div className="floor-tabs" aria-label={`${building.name} floors`}>
+      <div
+        className="floor-tabs"
+        role="tablist"
+        aria-label={`${building.name} floors`}
+      >
         {building.floors.map((floor) => (
           <button
             key={floor.floor}
             type="button"
-            aria-pressed={selectedFloor === floor.floor}
+            role="tab"
+            aria-selected={selectedFloor === floor.floor}
             onClick={() => setSelectedFloor(floor.floor)}
           >
             Floor {floor.floor}

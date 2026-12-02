@@ -11,9 +11,7 @@ import {
 } from 'react-leaflet';
 import { Link } from 'react-router';
 import { buildings } from '../buildings/registry';
-import { entrances } from '../routing/entrances';
-import type { Journey } from '../routing/campusRouting';
-import type { LatLng } from '../routing/outdoorRouting';
+import type { Journey, LatLng } from '../routing/campusRouting';
 import 'leaflet/dist/leaflet.css';
 
 const otherBuildings: Array<{ id: string; name: string; position: LatLng }> = [
@@ -39,6 +37,21 @@ const otherBuildings: Array<{ id: string; name: string; position: LatLng }> = [
   }
 ];
 
+const buildingMarkerPositions: Record<string, LatLng> = {
+  oconnell: [39.7275422, -121.8473296],
+  acker: [39.7300723, -121.8496037],
+  ayres: [39.7306337, -121.8436568],
+  butte: [39.7301596, -121.8470547],
+  glenn: [39.7293674, -121.8460368],
+  holt: [39.7307538, -121.8458457],
+  langdon: [39.7272765, -121.8474139],
+  modoc: [39.7320142, -121.8447411],
+  plumas: [39.7295423, -121.8479378],
+  tehama: [39.730237, -121.8482752],
+  trinity: [39.7287602, -121.8457135],
+  yolo: [39.7284615, -121.8498606]
+};
+
 const campusCenter: LatLng = [39.7296, -121.8465];
 const icon = divIcon({
   className: 'building-node',
@@ -57,9 +70,7 @@ function RouteViewport({ positions }: { positions?: LatLng[] }) {
   const map = useMap();
   useEffect(() => {
     map.fitBounds(
-      positions?.length
-        ? positions
-        : Object.values(entrances).map((entry) => entry.position),
+      positions?.length ? positions : Object.values(buildingMarkerPositions),
       { padding: [40, 40], maxZoom: 18 }
     );
   }, [map, positions]);
@@ -133,7 +144,7 @@ export default function CampusMap({
             </Popup>
           </Marker>
         ))}
-        {Object.entries(entrances).map(([id, entrance]) => {
+        {Object.entries(buildingMarkerPositions).map(([id, position]) => {
           const destination = !!outdoor && journey?.to.buildingId === id;
           const title = destination
             ? `Continue indoors at ${buildings[id].name}`
@@ -141,7 +152,7 @@ export default function CampusMap({
           return (
             <Marker
               key={`${id}-${destination}`}
-              position={entrance.position}
+              position={destination ? outdoor.positions.at(-1)! : position}
               icon={destination ? destinationIcon : icon}
               title={title}
               alt={title}

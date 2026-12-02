@@ -9,12 +9,14 @@ import { loadGraphFromData } from '../../src/graph/graphLoader';
 import { calculatePath } from '../../src/lib/dijkstras';
 import type { NodeId } from '../../src/lib/graph';
 
-const floors = [floor1, floor2, floor3, floor4];
-const data = {
-  metadata: floor1.metadata,
-  nodes: floors.flatMap((floor) => floor.nodes),
-  edges: [...floors.flatMap((floor) => floor.edges), ...connections.edges]
-};
+import lang1 from '../../src/data/lang/floor-1.json';
+import lang2 from '../../src/data/lang/floor-2.json';
+import lang3 from '../../src/data/lang/floor-3.json';
+import langConnections from '../../src/data/lang/connections.json';
+import outdoor from '../../src/data/outdoor/campus.json';
+import entranceLinks from '../../src/data/outdoor/building-connections.json';
+import { toGlobalPosition } from '../../src/graph/coordinates';
+import alignment from '../../src/graph/campusAlignment.json';
 
 const allDatasets = Object.values(
   import.meta.glob<{ nodes?: unknown[]; edges: unknown[] }>(
@@ -22,14 +24,28 @@ const allDatasets = Object.values(
     { eager: true, import: 'default' }
   )
 );
-const totalNodes = allDatasets.reduce(
-  (sum, dataset) => sum + (dataset.nodes?.length ?? 0),
-  0
-);
-const totalEdges = allDatasets.reduce(
-  (sum, dataset) => sum + dataset.edges.length,
-  0
-);
+const totalNodes = allDatasets.reduce((n, d) => n + (d.nodes?.length ?? 0), 0);
+const totalEdges = allDatasets.reduce((n, d) => n + d.edges.length, 0);
+const floors = [floor1, floor2, floor3, floor4, lang1, lang2, lang3];
+const datasets = [...floors, outdoor];
+const data = {
+  metadata: floor1.metadata,
+  nodes: [
+    ...floors.flatMap((floor) => floor.nodes),
+    ...outdoor.nodes,
+    ...entranceLinks.nodes
+  ].map((node) => ({
+    ...node,
+    position: toGlobalPosition(node.position, node.buildingId),
+    buildingId: node.buildingId ?? 'outside'
+  })),
+  edges: [
+    ...datasets.flatMap((dataset) => dataset.edges),
+    ...connections.edges,
+    ...langConnections.edges,
+    ...entranceLinks.edges
+  ]
+};
 
 function distanceBetweenNodes(from: NodeId, to: NodeId): number {
   const fromNode = data.nodes.find((node) => node.id === from);
@@ -55,8 +71,8 @@ describe('loadGraphFromData', () => {
       expect(graph.has(node.id as NodeId)).toBe(true);
     }
     expect(nodes.get(data.metadata.origin.nodeId as NodeId)?.position).toEqual({
-      x: 0,
-      y: 0
+      x: alignment.buildings.ocon.tx,
+      y: alignment.buildings.ocon.ty
     });
   });
 
@@ -91,9 +107,8 @@ describe('loadGraphFromData', () => {
     expect(entrance).toBeDefined();
     if (!entrance) throw new Error('Missing entrance');
 
-    for (const goal of [...nodes.values()].filter(
-      (node) => node.buildingId === 'ocon'
-    )) {
+    for (const goal of nodes.values()) {
+      if (goal.buildingId !== entrance.buildingId) continue;
       const outward = calculatePath(graph, entrance, goal);
       const inward = calculatePath(graph, goal, entrance);
       expect(outward, goal.id).not.toBeNull();
@@ -148,7 +163,10 @@ describe('loadGraphFromData', () => {
 
     const [freshGraph, freshNodes] = loadGraphFromData();
     expect(freshNodes.size).toBe(totalNodes);
-    expect(freshNodes.get(entranceId)?.position).toEqual({ x: 0, y: 0 });
+    expect(freshNodes.get(entranceId)?.position).toEqual({
+      x: alignment.buildings.ocon.tx,
+      y: alignment.buildings.ocon.ty
+    });
     expect(freshGraph.get(entranceId)?.[0].weight).toBe(1);
   });
 });

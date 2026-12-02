@@ -12,12 +12,12 @@ import butte5 from '../data/butte/floor-5-preview.png';
 import glenn1 from '../data/glenn/floor-1-preview.png';
 import glenn2 from '../data/glenn/floor-2-preview.png';
 import glenn3 from '../data/glenn/floor-3-preview.png';
-import holt1 from '../data/holt/floor-1-preview.png';
+import holt1 from '../data/holt/floor-1-map.png';
 import holt2 from '../data/holt/floor-2-preview.png';
 import holt3 from '../data/holt/floor-3-preview.png';
-import langdon1 from '../data/langdon/floor-1-preview.png';
-import langdon2 from '../data/langdon/floor-2-preview.png';
-import langdon3 from '../data/langdon/floor-3-preview.png';
+import langdon1 from '../data/lang/floor-1-map.png';
+import langdon2 from '../data/lang/floor-2-map.png';
+import langdon3 from '../data/lang/floor-3-map.png';
 import modoc1 from '../data/modoc/floor-1-preview.png';
 import modoc2 from '../data/modoc/floor-2-preview.png';
 import plumas1 from '../data/plumas/floor-1-preview.png';
@@ -276,7 +276,7 @@ const additionalBuildings: Building[] = [
   },
   {
     id: 'langdon',
-    graphBuildingId: 'langdon',
+    graphBuildingId: 'lang',
     name: 'Langdon Engineering Center',
     floors: [
       {
@@ -285,8 +285,8 @@ const additionalBuildings: Building[] = [
         imageWidth: 1224,
         imageHeight: 1584,
         pdfOrigin: {
-          x: 216.5,
-          y: 508.5
+          x: 105.33333333333333,
+          y: 160
         },
         pdfPointToImageScale: 2.0,
         feetPerPdfPoint: 0.4166666666666667
@@ -297,8 +297,8 @@ const additionalBuildings: Building[] = [
         imageWidth: 1224,
         imageHeight: 1584,
         pdfOrigin: {
-          x: 215.0,
-          y: 337.0
+          x: 104,
+          y: -12
         },
         pdfPointToImageScale: 2.0,
         feetPerPdfPoint: 0.4166666666666667
@@ -309,16 +309,16 @@ const additionalBuildings: Building[] = [
         imageWidth: 1224,
         imageHeight: 1584,
         pdfOrigin: {
-          x: 215.0,
-          y: 114.5
+          x: 104,
+          y: -233.77777777777777
         },
         pdfPointToImageScale: 2.0,
         feetPerPdfPoint: 0.4166666666666667
       }
     ],
     demoRoute: {
-      startNodeId: 'langdon-1-exit-north-wing',
-      destinationNodeId: 'langdon-1-hall-north-south'
+      startNodeId: 'lang-1-exit-119-west',
+      destinationNodeId: 'lang-1-room-119'
     }
   },
   {

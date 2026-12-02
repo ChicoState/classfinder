@@ -8,7 +8,9 @@ const [graph, nodes] = loadGraphFromData();
 describe('indoor map registry', () => {
   it('exposes every bundled building and floor', () => {
     const graphBuildings = new Set(
-      [...nodes.values()].map((node) => node.buildingId)
+      [...nodes.values()]
+        .filter((node) => node.buildingId !== 'outside')
+        .map((node) => node.buildingId)
     );
     expect(
       new Set(
