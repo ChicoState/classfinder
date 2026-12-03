@@ -228,12 +228,29 @@ floor notes, accessibility symbols and survey points (used only to orient the
 plan); restricted layers (telecom, electrical, mechanical, plumbing, structural,
 fire protection) and title blocks are skipped unread.
 
+Each run also writes a sanitize report (`report` in `maps.json`, and on the
+`preview.html` page): per floor, which layers were used, which restricted layers
+were dropped and how many items they held, which were ignored, and how many
+rooms were kept private. `maps.json` also stores each floor's outline in graph
+feet, which the campus map draws for buildings with CAD maps.
+
 ## Class search (sample schedule)
 
-The home page searches classes by course code (`CSCI 430`, `csci430`), subject,
-title words or room (`Holt 161`), and links each result to indoor directions
-for its room (`/buildings/<id>?to=<room node id>`) when the building has an
-indoor map. Results in other buildings say the indoor map is coming soon.
+The journey planner searches classes by course code (`CSCI 430`, `csci430`),
+subject, title words or room (`Holt 161`). **Go here** sets the planner's
+destination to that room. Elsewhere, `ClassSearch` without `onChoose` links to
+indoor directions (`/buildings/<id>?to=<room node id>`).
+
+The planner can also start from **a spot on campus**: click the campus map (the
+click snaps to the nearest outdoor path point) or press **Random spot**. Those
+trips have no departure leg. **Start / Next** steps through every instruction
+of the trip and draws the current step on the campus map or the floor map.
+
+The campus map outlines each building with indoor directions: solid where floor
+maps come from Facilities CAD (Holt), dashed where only PDF floor plans exist.
+Outlines come from the OpenStreetMap snapshot (© OpenStreetMap contributors,
+ODbL); regenerate `src/campus/campus-features.json` offline with
+`node tools/campus/build-campus-features.mjs`.
 
 There is no public Chico State class feed (class search needs a Student Center
 login), so `src/courses/sample-schedule.json` holds **randomly generated sample
