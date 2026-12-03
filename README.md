@@ -228,11 +228,17 @@ floor notes, accessibility symbols and survey points (used only to orient the
 plan); restricted layers (telecom, electrical, mechanical, plumbing, structural,
 fire protection) and title blocks are skipped unread.
 
-Each run also writes a sanitize report (`report` in `maps.json`, and on the
-`preview.html` page): per floor, which layers were used, which restricted layers
-were dropped and how many items they held, which were ignored, and how many
-rooms were kept private. `maps.json` also stores each floor's outline in graph
-feet, which the campus map draws for buildings with CAD maps.
+Each run also prints a sanitize report and shows it on the local preview page:
+per floor, which layers were used, which restricted layers were dropped and how
+many items they held, which were ignored, and how many rooms were kept private.
+The report is not stored in the repo. `maps.json` stores each floor's outline in
+graph feet, which the campus map draws for buildings with CAD maps.
+
+Add `--before` to also show the Facilities drawing itself on the preview page,
+with a drag-to-compare slider over the sanitized map. It draws the linework of
+every layer except the restricted ones, which stay unread, and no text of any
+kind, so title blocks and drafter details never appear. Like the rest of the
+preview, it stays on your computer.
 
 ## Class search (sample schedule)
 

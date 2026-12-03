@@ -21,7 +21,8 @@ import { parseArgs } from 'node:util';
 import { format, resolveConfig } from 'prettier';
 import { align, toGraph, type Alignment, type Graph } from './align.ts';
 import { toDxf } from './convert.ts';
-import { apply } from './geometry.ts';
+import { apply, type Affine } from './geometry.ts';
+import { readLinework, type Point } from './dxf.ts';
 import {
   FACINGS,
   render,
@@ -29,7 +30,7 @@ import {
   type Layout,
   type Style
 } from './render.ts';
-import { loadScene, type SanitizeReport } from './scene.ts';
+import { loadScene, roleOf, type SanitizeReport, type Scene } from './scene.ts';
 
 type FloorMaps = {
   alignment?: Omit<Alignment, 'a' | 'b'>;
@@ -64,12 +65,16 @@ export async function main(
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { building: { type: 'string' }, style: { type: 'string' } }
+    options: {
+      building: { type: 'string' },
+      style: { type: 'string' },
+      before: { type: 'boolean' }
+    }
   });
   const building = values.building ?? '';
   if (!/^[a-z0-9-]+$/.test(building) || !positionals.length) {
     console.error(
-      'usage: npm run cadviz -- <drawings or folders...> --building <id> [--style file]'
+      'usage: npm run cadviz -- <drawings or folders...> --building <id> [--style file] [--before]'
     );
     return 2;
   }
@@ -94,7 +99,8 @@ export async function main(
     try {
       if (!floor)
         throw new Error('no floor number at the end of the file name');
-      const scene = loadScene(readFileSync(toDxf(file), 'utf8'));
+      const dxfText = readFileSync(toDxf(file), 'utf8');
+      const scene = loadScene(dxfText);
       if (!scene.rooms.length)
         throw new Error('no rooms found on the A-AREA layer');
       const graphFile = join(data, `floor-${Number(floor)}.json`);
@@ -140,12 +146,16 @@ export async function main(
         `${basename(file)}: floor ${Number(floor)}, ${scene.rooms.length} rooms${note}`
       );
       console.log(`  ${summary(scene.report)}`);
+      const after = render(scene, 'N', style);
       cleaned.push(
         sanitizeSection(
           Number(floor),
           scene.report,
-          render(scene, 'N', style).svg,
-          findPdf(repo, building, Number(floor))
+          after.svg,
+          findPdf(repo, building, Number(floor)),
+          values.before
+            ? beforeSvg(dxfText, scene, after.planToPx, after.layout)
+            : undefined
         )
       );
     } catch (err) {
@@ -217,12 +227,53 @@ const esc = (s: string) =>
     (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!
   );
 
-/** Before (public PDF) and after (cleaned map), with the layer-by-layer record. */
+/**
+ * The Facilities drawing as it came, for --before: linework of every layer except the restricted
+ * ones, which stay unread, and no text of any kind. Same frame as the cleaned map (facing N).
+ * Lives only in the local preview page.
+ */
+export function beforeSvg(
+  dxfText: string,
+  scene: Scene,
+  planToPx: Affine,
+  layout: { width: number; height: number }
+): string {
+  const { strokes } = readLinework(
+    dxfText,
+    (layer) => roleOf(layer) !== 'restricted'
+  );
+  const toPlan = scene.toPlan ?? ((p: Point) => p);
+  const r = (v: number) => Math.round(v * 10) / 10;
+  const byUse = { used: [] as string[], ignored: [] as string[] };
+  for (const stroke of strokes) {
+    const d =
+      'M' +
+      stroke.points
+        .map((p) => {
+          const q = apply(planToPx, toPlan(p));
+          return `${r(q.x)},${r(q.y)}`;
+        })
+        .join('L');
+    byUse[roleOf(stroke.layer) ? 'used' : 'ignored'].push(d);
+  }
+  const { width: W, height: H } = layout;
+  return (
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">` +
+    `<rect width="${W}" height="${H}" fill="#ffffff"/>` +
+    `<g fill="none" stroke-width="0.7" stroke-linecap="round">` +
+    `<path stroke="#8a8f98" d="${byUse.ignored.join('')}"/>` +
+    `<path stroke="#1f2328" d="${byUse.used.join('')}"/>` +
+    `</g></svg>`
+  );
+}
+
+/** Before (the CAD drawing with --before, else the public PDF) and after, with the layer-by-layer record. */
 function sanitizeSection(
   floor: number,
   report: SanitizeReport,
   svg: string,
-  pdf?: string
+  pdf?: string,
+  before?: string
 ): string {
   const list = (use: string) =>
     report.layers
@@ -243,14 +294,34 @@ function sanitizeSection(
 <p>Title blocks, drafter details, furniture, glazing and everything else not needed for wayfinding. Also dropped unread.</p><ul>${list('ignored')}</ul></div>
 </div>
 <p class="private">${report.privateRooms} of ${report.rooms} rooms are private (storage, custodial, mechanical): drawn plain, never labelled or routable.</p>
+${
+  before
+    ? `<h3 class="ba-title">Facilities CAD drawing → sanitized map</h3>
+<p class="ba-note">Left of the handle: the drawing as it came, every layer except the restricted ones (never read) and no text, so no title-block or drafter details. Dark lines are the layers cadviz uses; grey lines are left out of the map. Right of the handle: the map that goes in the repo. Drag to compare.</p>
+<div class="wipe" style="--cut:50%">
+<div class="wipe-after">${svg}</div>
+<div class="wipe-before">${before}</div>
+<div class="wipe-handle"></div>
+<input type="range" min="0" max="100" value="50" aria-label="Compare before and after" oninput="this.parentNode.style.setProperty('--cut', this.value + '%')">
+<span class="wipe-tag left">Facilities CAD</span><span class="wipe-tag right">Sanitized map</span>
+</div>
 <div class="ba">
-<figure><figcaption>Before: Facilities' public PDF floor plan</figcaption>${
-    pdf
-      ? `<object data="${pathToFileURL(pdf).href}" type="application/pdf"><p><a href="${pathToFileURL(pdf).href}">Open the public PDF</a></p></object>`
-      : '<p>No public PDF for this floor in csuc-floor-plans/.</p>'
-  }</figure>
+<figure><figcaption>Facilities CAD drawing (restricted layers unread, no text)</figcaption>${before}</figure>
 <figure><figcaption>After: sanitized cadviz map (facing N)</figcaption>${svg}</figure>
-</div></section>`;
+</div>${
+        pdf
+          ? `<p><a href="${pathToFileURL(pdf).href}">Facilities' public PDF of this floor</a></p>`
+          : ''
+      }`
+    : `<div class="ba">
+<figure><figcaption>Before: Facilities' public PDF floor plan</figcaption>${
+        pdf
+          ? `<object data="${pathToFileURL(pdf).href}" type="application/pdf"><p><a href="${pathToFileURL(pdf).href}">Open the public PDF</a></p></object>`
+          : '<p>No public PDF for this floor in csuc-floor-plans/.</p>'
+      }</figure>
+<figure><figcaption>After: sanitized cadviz map (facing N)</figcaption>${svg}</figure>
+</div>`
+}</section>`;
 }
 
 /** One image with the aligned graph drawn over it (preview only; never written to the repo). */
@@ -300,7 +371,14 @@ h1{margin:0 0 4px;font-size:26px}h1+p{margin:0 0 20px;color:#555}h2{margin:0 0 1
 .ba object{width:100%;height:560px;border:1px solid #ddd}
 label{display:block;margin:8px 0 12px}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
 figure{margin:0;background:#fff;padding:8px;border-radius:4px}figcaption{font-weight:700;margin-bottom:6px}
-svg{width:100%;height:auto}body:has(#g:not(:checked)) .graph{display:none}</style>
+svg{width:100%;height:auto}
+.ba-title{margin:16px 0 4px}.ba-note{margin:0 0 10px;color:#555;max-width:70em}
+.wipe{position:relative;border:1px solid #ccc;margin-bottom:16px;overflow:hidden}
+.wipe svg{display:block}.wipe-before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+.wipe-handle{position:absolute;top:0;bottom:0;left:var(--cut);width:3px;margin-left:-1px;background:#9d2235;pointer-events:none}
+.wipe input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.wipe-tag{position:absolute;bottom:8px;padding:2px 8px;background:#1f2328;color:#fff;font-weight:700;font-size:12px;pointer-events:none}
+.wipe-tag.left{left:8px}.wipe-tag.right{right:8px;background:#9d2235}body:has(#g:not(:checked)) .graph{display:none}</style>
 <h1>cadviz: ${esc(building)}</h1>
 <p>Local preview only. The drawings and this page never leave this computer; only the cleaned SVG maps are committed.</p>
 ${cleaned.join('\n')}

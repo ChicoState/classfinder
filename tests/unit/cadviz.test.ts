@@ -19,7 +19,7 @@ import {
 } from '../../tools/cadviz/align.ts';
 import { drawings, main, summary } from '../../tools/cadviz/cli.ts';
 import { findOda, toDxf } from '../../tools/cadviz/convert.ts';
-import { plainText, readDxf } from '../../tools/cadviz/dxf.ts';
+import { plainText, readDxf, readLinework } from '../../tools/cadviz/dxf.ts';
 import { apply, distToRing, squareAngle } from '../../tools/cadviz/geometry.ts';
 import { FACINGS, render, type Facing } from '../../tools/cadviz/render.ts';
 import {
@@ -140,6 +140,137 @@ describe('reading drawings', () => {
     expect(plain.northUp).toBe(false);
     expect(plain.outline).toHaveLength(1);
     expect(plain.rooms).toHaveLength(10);
+  });
+});
+
+describe('linework for the before/after comparison', () => {
+  const dxf = (entities: string[], blocks: string[] = []) =>
+    [
+      '0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n2\n0\nENDSEC',
+      '0\nSECTION\n2\nBLOCKS',
+      ...blocks,
+      '0\nENDSEC\n0\nSECTION\n2\nENTITIES',
+      ...entities,
+      '0\nENDSEC\n0\nEOF'
+    ].join('\n');
+  const e = (
+    type: string,
+    layer: string,
+    codes: Array<[number, string | number]>
+  ) => [0, type, 8, layer, ...codes.flat()].join('\n');
+
+  const text = dxf(
+    [
+      e('LINE', 'A-WALL', [
+        [10, 0],
+        [20, 0],
+        [11, 10],
+        [21, 0]
+      ]),
+      e('LINE', 'T-DATA', [
+        [10, 777777],
+        [20, 0],
+        [11, 777778],
+        [21, 0]
+      ]),
+      e('TEXT', 'G-ANNO-TTLB', [
+        [10, 0],
+        [20, 0],
+        [1, 'DRAWN BY SECRET']
+      ]),
+      e('LWPOLYLINE', 'A-AREA', [
+        [70, 1],
+        [10, 0],
+        [20, 0],
+        [10, 4],
+        [20, 0],
+        [10, 4],
+        [20, 4]
+      ]),
+      e('ARC', 'A-DOOR', [
+        [10, 0],
+        [20, 0],
+        [40, 3],
+        [50, 0],
+        [51, 90]
+      ]),
+      e('POLYLINE', 'A-FLOR', [[66, 1]]),
+      e('VERTEX', 'A-FLOR', [
+        [10, 1],
+        [20, 1]
+      ]),
+      e('VERTEX', 'A-FLOR', [
+        [10, 2],
+        [20, 2]
+      ]),
+      e('SEQEND', 'A-FLOR', []),
+      e('INSERT', 'A-FURN', [
+        [2, 'CHAIR'],
+        [10, 100],
+        [20, 0],
+        [50, 90],
+        [41, 2]
+      ]),
+      e('INSERT', 'T-DATA', [
+        [2, 'PHONE'],
+        [10, 500],
+        [20, 0]
+      ])
+    ],
+    [
+      e('BLOCK', '0', [[2, 'CHAIR']]),
+      e('LINE', '0', [
+        [10, 0],
+        [20, 0],
+        [11, 1],
+        [21, 0]
+      ]),
+      e('CIRCLE', 'E-POWR', [
+        [10, 888888],
+        [20, 0],
+        [40, 1]
+      ]),
+      e('ENDBLK', '0', []),
+      e('BLOCK', '0', [[2, 'PHONE']]),
+      e('LINE', '0', [
+        [10, 0],
+        [20, 0],
+        [11, 1],
+        [21, 0]
+      ]),
+      e('ENDBLK', '0', [])
+    ]
+  );
+
+  it('draws every non-restricted layer, expands blocks, and never keeps restricted geometry', () => {
+    const asked: string[] = [];
+    const { unitsPerFoot, strokes } = readLinework(text, (layer) => {
+      asked.push(layer);
+      return roleOf(layer) !== 'restricted';
+    });
+    expect(unitsPerFoot).toBe(1);
+    const layers = strokes.map((s) => s.layer);
+    expect(layers).toEqual(['A-WALL', 'A-AREA', 'A-DOOR', 'A-FLOR', 'A-FURN']);
+    expect(asked).toContain('T-DATA');
+    expect(asked).toContain('E-POWR');
+    const all = JSON.stringify(strokes);
+    expect(all).not.toMatch(/77777|88888|SECRET/);
+    // Closed polyline closes; arcs become points along the arc.
+    const ring = strokes.find((s) => s.layer === 'A-AREA')!.points;
+    expect(ring.at(-1)).toEqual(ring[0]);
+    const arc = strokes.find((s) => s.layer === 'A-DOOR')!.points;
+    expect(arc[0].x).toBeCloseTo(3);
+    expect(arc.at(-1)!.y).toBeCloseTo(3);
+    // The block line, scaled 2x and turned 90°, placed at (100, 0), on the insert's layer.
+    const chair = strokes.find((s) => s.layer === 'A-FURN')!.points;
+    expect(chair[0].x).toBeCloseTo(100);
+    expect(chair[1].x).toBeCloseTo(100);
+    expect(chair[1].y).toBeCloseTo(2);
+    expect(strokes.find((s) => s.layer === 'A-FLOR')!.points).toHaveLength(2);
+  });
+
+  it('is empty for text that is not a drawing', () => {
+    expect(readLinework('nothing', () => true).strokes).toEqual([]);
   });
 });
 
@@ -297,6 +428,32 @@ describe('command line', () => {
     expect(Object.keys(JSON.parse(readFileSync(index, 'utf8')).floors)).toEqual(
       ['1', '2']
     );
+  });
+
+  it('with --before, shows the CAD linework beside the cleaned map without restricted content', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    const { cad, repo } = workspace();
+    await main(
+      [join(cad, 'TestHall-1.dxf'), '--building', 'test', '--before'],
+      repo
+    );
+    const printed = log.mock.calls.flat().join('\n');
+    const page = readFileSync(
+      decodeURI(/preview: file:\/\/(.+)/.exec(printed)![1]),
+      'utf8'
+    );
+    expect(page).toContain('class="wipe"');
+    expect(page).toContain('Facilities CAD drawing');
+    expect(page).not.toContain('SECRET');
+    // Without the flag the page compares with the public PDF instead.
+    await main([join(cad, 'TestHall-1.dxf'), '--building', 'test'], repo);
+    const plain = readFileSync(
+      decodeURI(
+        /preview: file:\/\/(.+)/.exec(log.mock.calls.flat().join('\n'))![1]
+      ),
+      'utf8'
+    );
+    expect(plain).not.toContain('class="wipe"');
   });
 
   it('applies a style file and rejects a bad building id', async () => {

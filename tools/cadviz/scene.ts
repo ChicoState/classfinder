@@ -56,6 +56,8 @@ export type Scene = {
   outline: Ring[];
   northUp: boolean;
   report: SanitizeReport;
+  /** Drawing units -> plan feet (north up), for drawing other linework in the same frame. */
+  toPlan?: (p: Point) => Point;
 };
 
 type Role =
@@ -309,6 +311,7 @@ export function loadScene(dxfText: string): Scene {
     doors,
     outline,
     northUp: a.re !== 1 / drawing.unitsPerFoot || a.im !== 0,
+    toPlan: T,
     report: {
       layers,
       rooms: rooms.length,
