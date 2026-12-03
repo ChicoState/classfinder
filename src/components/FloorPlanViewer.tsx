@@ -1,51 +1,142 @@
 import { useState } from 'react';
-import type { Building } from '../buildings/types';
+import type { Building, FloorPlan } from '../buildings/types';
+import {
+  FACINGS,
+  chooseFacing,
+  getFloorMaps,
+  toMapPoint,
+  type Facing,
+  type FacingMap
+} from '../buildings/floorMaps';
 import { toLocalPosition } from '../graph/coordinates';
 import type { Node } from '../lib/graph';
 
-type Props = { building: Building; routeNodes: Node[] };
+type Props = {
+  building: Building;
+  routeNodes: Node[];
+  /** The current direction step: its floor is shown, turned to it and zoomed in. */
+  focus?: Node[];
+};
 
-export default function FloorPlanViewer({ building, routeNodes }: Props) {
-  const [selectedFloor, setSelectedFloor] = useState(
-    routeNodes.find((node) => node.buildingId === building.graphBuildingId)
-      ?.floorId ?? building.floors[0].floor
-  );
+type Point = { x: number; y: number };
+
+const FACING_NAMES: Record<Facing, string> = {
+  N: 'north',
+  E: 'east',
+  S: 'south',
+  W: 'west'
+};
+
+/** Image position on a PDF preview, and which source sheet it is on (Acker has two). */
+function pdfPoint(plan: FloorPlan, node: Node, buildingId: string) {
+  const local = toLocalPosition(node.position, buildingId);
+  let x = plan.pdfOrigin.x + local.x / plan.feetPerPdfPoint;
+  let y = plan.pdfOrigin.y - local.y / plan.feetPerPdfPoint;
+  const sheet = plan.continuation && y > plan.continuation.belowPdfY ? 1 : 0;
+  if (sheet && plan.continuation) {
+    x += plan.continuation.translation.x;
+    y += plan.continuation.translation.y;
+  }
+  return {
+    x: x * plan.pdfPointToImageScale + (plan.imageOffset?.x ?? 0),
+    y: y * plan.pdfPointToImageScale + (plan.imageOffset?.y ?? 0),
+    sheet
+  };
+}
+
+/** viewBox around the points (at least 55% of the image each way), kept inside it. */
+function zoom(points: Point[], width: number, height: number) {
+  if (points.length < 2) return `0 0 ${width} ${height}`;
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const pad = Math.max(width, height) * 0.08;
+  let w = Math.max(Math.max(...xs) - Math.min(...xs) + 2 * pad, width * 0.55);
+  let h = Math.max(Math.max(...ys) - Math.min(...ys) + 2 * pad, height * 0.55);
+  if (w / h > width / height) h = (w * height) / width;
+  else w = (h * width) / height;
+  w = Math.min(w, width);
+  h = Math.min(h, height);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+  const x = Math.max(0, Math.min(width - w, cx - w / 2));
+  const y = Math.max(0, Math.min(height - h, cy - h / 2));
+  return `${x} ${y} ${w} ${h}`;
+}
+
+export default function FloorPlanViewer({
+  building,
+  routeNodes,
+  focus
+}: Props) {
+  const buildingId = building.graphBuildingId;
+  const inBuilding = (node: Node) => node.buildingId === buildingId;
+  const focusHere = focus?.filter(inBuilding) ?? [];
+  const focusKey = focusHere.map((node) => node.id).join();
+  const routeStartFloor = routeNodes.find(inBuilding)?.floorId;
+
+  // A floor tab or facing button overrides the step until the step changes.
+  const [chosen, setChosen] = useState<{
+    key: string;
+    floor?: number;
+    facing?: Facing;
+  }>({ key: focusKey });
+  const choice = chosen.key === focusKey ? chosen : { key: focusKey };
+  const selectedFloor =
+    choice.floor ??
+    focusHere[0]?.floorId ??
+    routeStartFloor ??
+    building.floors[0].floor;
+
   const plan = building.floors.find((floor) => floor.floor === selectedFloor)!;
+  const onFloor = (node: Node) =>
+    inBuilding(node) && node.floorId === selectedFloor;
+  const maps = getFloorMaps(buildingId, selectedFloor);
+  const stepOnFloor = focusHere.filter(onFloor);
+  const facing =
+    maps &&
+    (choice.facing ??
+      chooseFacing(
+        maps,
+        stepOnFloor.length ? stepOnFloor : routeNodes.filter(onFloor),
+        buildingId
+      ));
+  const map: FacingMap | undefined = maps && facing ? maps[facing] : undefined;
+
+  const project = (node: Node): Point & { sheet: number } =>
+    map
+      ? { ...toMapPoint(map, node, buildingId), sheet: 0 }
+      : pdfPoint(plan, node, buildingId);
+  const image = map
+    ? { href: map.url, width: map.width, height: map.height }
+    : { href: plan.image, width: plan.imageWidth, height: plan.imageHeight };
+
   // Keep floor changes and the two Acker source sheets as separate lines.
-  const segments: string[][] = [];
-  const markers: Array<{ x: number; y: number; destination: boolean }> = [];
+  const segments: Point[][] = [];
+  const markers: Array<Point & { destination: boolean }> = [];
   let previousSheet = -1;
   let previousOnFloor = false;
   for (const node of routeNodes) {
-    if (
-      node.buildingId !== building.graphBuildingId ||
-      node.floorId !== selectedFloor
-    ) {
+    if (!onFloor(node)) {
       previousOnFloor = false;
       continue;
     }
-    const local = toLocalPosition(node.position, building.graphBuildingId);
-    let x = plan.pdfOrigin.x + local.x / plan.feetPerPdfPoint;
-    let y = plan.pdfOrigin.y - local.y / plan.feetPerPdfPoint;
-    const sheet = plan.continuation && y > plan.continuation.belowPdfY ? 1 : 0;
-    if (sheet && plan.continuation) {
-      x += plan.continuation.translation.x;
-      y += plan.continuation.translation.y;
-    }
-    if (!previousOnFloor || sheet !== previousSheet) segments.push([]);
-    const imageX = x * plan.pdfPointToImageScale + (plan.imageOffset?.x ?? 0);
-    const imageY = y * plan.pdfPointToImageScale + (plan.imageOffset?.y ?? 0);
-    segments[segments.length - 1].push(`${imageX},${imageY}`);
+    const point = project(node);
+    if (!previousOnFloor || point.sheet !== previousSheet) segments.push([]);
+    segments[segments.length - 1].push(point);
     if (node === routeNodes[0] || node === routeNodes.at(-1)) {
-      markers.push({
-        x: imageX,
-        y: imageY,
-        destination: node === routeNodes.at(-1)
-      });
+      markers.push({ ...point, destination: node === routeNodes.at(-1) });
     }
     previousOnFloor = true;
-    previousSheet = sheet;
+    previousSheet = point.sheet;
   }
+  const focusPoints = stepOnFloor.map(project);
+  const unit = Math.max(image.width, image.height) / 900;
+  const markerRadius = map ? 8 * unit : 10;
+  const line = (points: Point[]) =>
+    points.map(({ x, y }) => `${x},${y}`).join(' ');
+  const viewBox = focusPoints.length
+    ? zoom([...focusPoints, ...segments.flat()], image.width, image.height)
+    : `0 0 ${image.width} ${image.height}`;
 
   return (
     <>
@@ -60,43 +151,89 @@ export default function FloorPlanViewer({ building, routeNodes }: Props) {
             type="button"
             role="tab"
             aria-selected={selectedFloor === floor.floor}
-            onClick={() => setSelectedFloor(floor.floor)}
+            onClick={() => setChosen({ key: focusKey, floor: floor.floor })}
           >
             Floor {floor.floor}
           </button>
         ))}
       </div>
+      {maps && (
+        <div
+          className="floor-tabs facing-tabs"
+          role="group"
+          aria-label="Map facing"
+        >
+          {FACINGS.map((option) => (
+            <button
+              key={option}
+              type="button"
+              aria-label={`Face ${FACING_NAMES[option]}`}
+              aria-pressed={facing === option}
+              onClick={() =>
+                setChosen({
+                  ...choice,
+                  key: focusKey,
+                  floor: selectedFloor,
+                  facing: option
+                })
+              }
+            >
+              {option}
+            </button>
+          ))}
+          <span className="facing-note">
+            {choice.facing ? 'Turned by you' : 'Turned to the way you walk'}
+          </span>
+        </div>
+      )}
       <svg
         className="floor-plan"
-        viewBox={`0 0 ${plan.imageWidth} ${plan.imageHeight}`}
+        viewBox={viewBox}
         role="img"
-        aria-label={`${building.name}, floor ${selectedFloor}`}
+        aria-label={
+          `${building.name}, floor ${selectedFloor}` +
+          (facing ? `, facing ${FACING_NAMES[facing]}` : '')
+        }
       >
-        <image
-          href={plan.image}
-          width={plan.imageWidth}
-          height={plan.imageHeight}
-        />
+        <image href={image.href} width={image.width} height={image.height} />
         {segments
           .filter((segment) => segment.length >= 2)
           .map((segment, index) => (
             <polyline
               key={index}
-              className="route-line"
-              points={segment.join(' ')}
+              className={
+                focusPoints.length ? 'route-line route-dim' : 'route-line'
+              }
+              points={line(segment)}
             />
           ))}
+        {focusPoints.length >= 2 && (
+          <polyline
+            className="route-line route-focus"
+            points={line(focusPoints)}
+          />
+        )}
         {markers.map((marker, index) => (
           <circle
             key={index}
             cx={marker.x}
             cy={marker.y}
-            r={10}
+            r={markerRadius}
             className={marker.destination ? 'route-destination' : 'route-start'}
           >
             <title>{marker.destination ? 'Destination' : 'Start'}</title>
           </circle>
         ))}
+        {focusPoints[0] && (
+          <circle
+            className="route-here"
+            cx={focusPoints[0].x}
+            cy={focusPoints[0].y}
+            r={markerRadius * 0.85}
+          >
+            <title>This step starts here</title>
+          </circle>
+        )}
       </svg>
     </>
   );

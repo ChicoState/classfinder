@@ -95,15 +95,6 @@ h1 {
   line-height: 1.6;
 }
 
-.setup-note {
-  margin-top: 2rem;
-  padding: 1rem;
-  border-left: 3px solid #e2a348;
-  background: #fff8eb;
-  color: #5b492c;
-  line-height: 1.5;
-}
-
 .campus-map {
   margin: 0;
 }
@@ -347,6 +338,21 @@ h1 {
 }
 
 .floor-tabs button[aria-selected='true'] {
+  background: #17624f;
+  color: white;
+}
+
+.facing-buttons {
+  display: flex;
+  gap: 0.25rem;
+  margin: -0.75rem 0 1rem;
+}
+
+.facing-buttons button {
+  min-width: 2.5rem;
+}
+
+.facing-buttons button[aria-pressed='true'] {
   background: #17624f;
   color: white;
 }

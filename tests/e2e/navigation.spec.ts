@@ -40,3 +40,29 @@ test('unknown buildings show a recoverable message', async ({ page }) => {
   await page.getByRole('link', { name: 'Back to campus map' }).click();
   await expect(page.getByText(/Find your way to class/)).toBeVisible();
 });
+
+test('class search opens directions on the polished Holt map', async ({
+  page
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('https://tile.openstreetmap.org/**', (route) =>
+    route.abort()
+  );
+  await page.goto('/');
+  await page.getByLabel('Course, title or room').fill('Holt Hall');
+  const results = page.getByRole('list', { name: 'Matching classes' });
+  await expect(results).toBeVisible();
+  await results.getByRole('link').first().click();
+  await expect(page.getByRole('heading', { name: 'Holt Hall' })).toBeVisible();
+  await expect(page.locator('.route-line')).toBeVisible();
+  await expect(page.locator('svg.floor-plan image')).toHaveAttribute(
+    'href',
+    /floor-\d-[NESW].*\.svg/
+  );
+  await page.getByRole('button', { name: 'Face north' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Face north' })
+  ).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
