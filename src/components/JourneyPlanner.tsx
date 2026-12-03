@@ -242,8 +242,10 @@ export default function JourneyPlanner({
     const target =
       current.leg === 'outdoor'
         ? document.querySelector('.campus-map-frame')
-        : document.getElementById(`${current.leg}-title`);
-    target?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+        : document.querySelector(
+            `[aria-labelledby="${current.leg}-title"] .floor-plan`
+          );
+    target?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
   }, [current]);
 
   const go = (index: number) =>
