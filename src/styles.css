@@ -710,3 +710,188 @@ h1 {
     display: none;
   }
 }
+
+/* Class search, campus starts and step-by-step directions in the planner.
+   Same grey utility style as the rest of the home page. */
+.home-page .class-search {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border: 1px solid #969696;
+  background: #f4f4f4;
+}
+
+.class-search h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.class-search-input {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+}
+
+.home-page .class-search input {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.5rem;
+  border: 2px solid #3e3e3e;
+  border-radius: 0;
+  background: #fff;
+  color: #1d1d1d;
+  font: inherit;
+}
+
+.class-search .sample-note {
+  margin: 0.4rem 0 0;
+  color: #3e3e3e;
+  font-size: 0.75rem;
+}
+
+.class-results {
+  max-height: 14rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid #969696;
+  background: #fff;
+  list-style: none;
+}
+
+.class-results li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.75rem;
+  align-items: center;
+  padding: 0.45rem 0.6rem;
+  border-bottom: 1px solid #dcdcdc;
+  font-size: 0.875rem;
+}
+
+.class-results li > :is(button, a, span:last-child) {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.home-page .class-results button {
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+}
+
+.class-meta {
+  color: #3e3e3e;
+  font-family: Courier, monospace;
+  font-size: 0.75rem;
+}
+
+.campus-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.campus-pick p {
+  flex: 1 1 12rem;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.campus-map.picking .leaflet-container {
+  cursor: crosshair;
+}
+
+.step-bar {
+  position: sticky;
+  top: 0;
+  z-index: 500;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.75rem;
+  align-items: center;
+  margin: 0 0 1rem;
+  padding: 0.5rem;
+  border: 2px solid #1d1d1d;
+  background: #dcdcdc;
+  box-shadow:
+    inset 1px 1px #fff,
+    inset -1px -1px #969696;
+}
+
+.step-bar p {
+  margin: 0;
+  font-weight: 700;
+}
+
+.home-page .step-bar button:disabled {
+  color: #969696;
+  cursor: default;
+}
+
+.step-list {
+  padding-left: 1.5rem;
+}
+
+.home-page .step-link {
+  min-height: 0;
+  padding: 0.1rem 0.3rem;
+  border: 1px solid transparent;
+  background: none;
+  box-shadow: none;
+  font-weight: 400;
+  text-align: left;
+}
+
+.home-page .step-link:hover {
+  border-color: #969696;
+  background: #f4f4f4;
+}
+
+.home-page .step-link[aria-current='step'] {
+  border-color: #1d1d1d;
+  background: #1d1d1d;
+  color: #fff;
+  font-weight: 700;
+}
+
+.facing-tabs {
+  align-items: center;
+  margin-top: -0.75rem;
+}
+
+.home-page .facing-tabs button {
+  min-width: 2.75rem;
+  min-height: 2.25rem;
+}
+
+.facing-tabs button[aria-pressed='true'] {
+  background: #3e3e3e;
+  color: #fff;
+}
+
+.home-page .facing-tabs button[aria-pressed='true'] {
+  background: #3e3e3e;
+  box-shadow:
+    inset 1px 1px #1d1d1d,
+    inset -1px -1px #969696;
+  color: #fff;
+}
+
+.facing-note {
+  color: #3e3e3e;
+  font-family: Courier, monospace;
+  font-size: 0.75rem;
+}
+
+.route-line.route-dim {
+  stroke-opacity: 0.35;
+}
+
+.route-line.route-focus {
+  stroke: #1d1d1d;
+}
+
+.route-here {
+  fill: #fff;
+  stroke: #1d1d1d;
+  stroke-width: 5;
+}

@@ -4,10 +4,16 @@ import {
   directionsLink,
   formatTime,
   scheduleInfo,
-  searchClasses
+  searchClasses,
+  type ClassSection
 } from '../courses/classSearch';
 
-export default function ClassSearch() {
+/** Without onChoose, results link to directions; with it, they set the planner's destination. */
+export default function ClassSearch({
+  onChoose
+}: {
+  onChoose?: (section: ClassSection) => void;
+}) {
   const [query, setQuery] = useState('');
   const results = searchClasses(query);
 
@@ -49,7 +55,18 @@ export default function ClassSearch() {
                   {formatTime(section.end)} · {section.building} {section.room}{' '}
                   (floor {section.floor})
                 </div>
-                {link ? (
+                {onChoose ? (
+                  <button
+                    type="button"
+                    aria-label={`Go to ${section.building} ${section.room}`}
+                    onClick={() => {
+                      onChoose(section);
+                      setQuery('');
+                    }}
+                  >
+                    Go here
+                  </button>
+                ) : link ? (
                   <Link
                     to={link}
                     aria-label={`Directions to ${section.building} ${section.room}`}

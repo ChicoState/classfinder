@@ -93,8 +93,30 @@ function leg(nodes: ReadableNode[], edges: Path): IndoorLeg {
   };
 }
 
+/** A start on the campus paths (picked on the map) instead of a room. */
+export function campusStart(id: string): Room | undefined {
+  const node = nodes.find((n) => n.id === id);
+  return node?.buildingId === 'outside'
+    ? { id, buildingId: 'campus', label: 'Spot on campus' }
+    : undefined;
+}
+
+/** One spoken instruction and the stretch of a leg it covers. */
+export type Step = { instruction: string; nodes: ReadableNode[] };
+
+/** A leg's instructions (as in leg.instructions) with the nodes each one covers. */
+export function stepsOf(leg: IndoorLeg): Step[] {
+  const starts = leg.nodes
+    .slice(0, -1)
+    .flatMap(({ instruction }, index) => (instruction ? [index] : []));
+  return starts.map((start, k) => ({
+    instruction: leg.nodes[start].instruction!,
+    nodes: leg.nodes.slice(start, (starts[k + 1] ?? leg.nodes.length - 1) + 1)
+  }));
+}
+
 export function planJourney(fromId: string, toId: string): Journey | null {
-  const from = rooms.get(fromId);
+  const from = rooms.get(fromId) ?? campusStart(fromId);
   const to = rooms.get(toId);
   if (!from || !to) return null;
 
@@ -111,8 +133,11 @@ export function planJourney(fromId: string, toId: string): Journey | null {
     };
   }
 
-  const departureDoor =
-    nodes.findIndex((node) => node.buildingId === 'outside') - 1;
+  // From a spot on campus there is no departure building: the walk starts outdoors.
+  const fromCampus = from.buildingId === 'campus';
+  const departureDoor = fromCampus
+    ? 0
+    : nodes.findIndex((node) => node.buildingId === 'outside') - 1;
   const arrivalDoor = nodes.findIndex(
     (node) => node.buildingId === buildings[to.buildingId].graphBuildingId
   );
@@ -130,10 +155,9 @@ export function planJourney(fromId: string, toId: string): Journey | null {
   return {
     from,
     to,
-    departure: leg(
-      nodes.slice(0, departureDoor + 1),
-      path.slice(0, departureDoor)
-    ),
+    departure: fromCampus
+      ? null
+      : leg(nodes.slice(0, departureDoor + 1), path.slice(0, departureDoor)),
     outdoor: { ...leg(outdoorNodes, outdoorEdges), positions, approaches },
     arrival: leg(nodes.slice(arrivalDoor), path.slice(arrivalDoor))
   };

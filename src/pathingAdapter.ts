@@ -303,6 +303,11 @@ export function getLoadedNodes(): Node[] {
   return [...nodes.values()];
 }
 
+/** The loaded campus graph (shared, do not modify). */
+export function getLoadedGraph(): Graph {
+  return graph;
+}
+
 /** Keeps a room journey to a departure building, outdoor walk and arrival building. */
 export function routeBetween(startId: string, endId: string) {
   const start = nodes.get(startId as NodeId);

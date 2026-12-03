@@ -41,7 +41,7 @@ test('unknown buildings show a recoverable message', async ({ page }) => {
   await expect(page.getByText(/Find your way to class/)).toBeVisible();
 });
 
-test('class search opens directions on the polished Holt map', async ({
+test('class search and a campus spot route to the polished Holt map', async ({
   page
 }) => {
   const errors: string[] = [];
@@ -53,13 +53,29 @@ test('class search opens directions on the polished Holt map', async ({
   await page.getByLabel('Course, title or room').fill('Holt Hall');
   const results = page.getByRole('list', { name: 'Matching classes' });
   await expect(results).toBeVisible();
-  await results.getByRole('link').first().click();
-  await expect(page.getByRole('heading', { name: 'Holt Hall' })).toBeVisible();
-  await expect(page.locator('.route-line')).toBeVisible();
-  await expect(page.locator('svg.floor-plan image')).toHaveAttribute(
+  await results.getByRole('button').first().click();
+  await expect(page.getByLabel('To building')).toHaveValue('holt');
+
+  await page.getByLabel('From building').selectOption('campus');
+  await page
+    .locator('.campus-map-canvas')
+    .click({ position: { x: 60, y: 60 } });
+  await expect(page.getByText(/^Starting near /)).toBeVisible();
+  await page.getByRole('button', { name: 'Get directions' }).click();
+  await expect(page.getByText(/^Outdoor walk:/)).toBeVisible();
+
+  const plan = page.locator('svg.floor-plan');
+  await expect(plan.locator('image')).toHaveAttribute(
     'href',
     /floor-\d-[NESW].*\.svg/
   );
+  await page.getByRole('button', { name: 'Start ▶' }).click();
+  await expect(page.getByText(/^Step 1 of \d+:/)).toBeVisible();
+  await expect(
+    page.locator('.campus-map path.leaflet-interactive').first()
+  ).toBeVisible();
+  await page.locator('.journey-directions .step-link').last().click();
+  await expect(plan.locator('.route-focus')).toBeVisible();
   await page.getByRole('button', { name: 'Face north' }).click();
   await expect(
     page.getByRole('button', { name: 'Face north' })

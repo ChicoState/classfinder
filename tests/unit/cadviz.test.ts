@@ -17,7 +17,7 @@ import {
   fitPairs,
   type Graph
 } from '../../tools/cadviz/align.ts';
-import { drawings, main } from '../../tools/cadviz/cli.ts';
+import { drawings, main, summary } from '../../tools/cadviz/cli.ts';
 import { findOda, toDxf } from '../../tools/cadviz/convert.ts';
 import { plainText, readDxf } from '../../tools/cadviz/dxf.ts';
 import { apply, distToRing, squareAngle } from '../../tools/cadviz/geometry.ts';
@@ -72,6 +72,23 @@ function graphFor(
 }
 
 describe('reading drawings', () => {
+  it('reports what was used, dropped as restricted, and ignored, layer by layer', () => {
+    const { report } = scene;
+    const use = (layer: string) =>
+      report.layers.find((l) => l.layer === layer)?.use;
+    expect(use('A-AREA')).toBe('used');
+    expect(use('T-DATA')).toBe('restricted');
+    expect(use('E-POWR')).toBe('restricted');
+    expect(use('A-ANNO-TTLB')).toBe('ignored');
+    expect(report.layers.find((l) => l.layer === 'T-DATA')!.entities).toBe(1);
+    expect(report.privateRooms).toBe(1);
+    expect(report.rooms).toBe(10);
+    const line = summary(report);
+    expect(line).toMatch(/dropped 2 restricted layers unread/);
+    expect(line).toMatch(/1 of 10 rooms kept private/);
+    expect(JSON.stringify(report)).not.toContain('SECRET');
+  });
+
   it('keeps only mapped layers, so restricted and title-block text is never read', () => {
     const kept = readDxf(
       testFloor(1),
@@ -258,6 +275,8 @@ describe('command line', () => {
     const maps = JSON.parse(readFileSync(index, 'utf8'));
     expect(maps.floors['1'].alignment.used).toBeGreaterThanOrEqual(4);
     expect(maps.floors['1'].E.graphToPx).toHaveLength(6);
+    expect(maps.floors['1'].outline[0].length).toBeGreaterThanOrEqual(4); // outline in graph feet
+    expect(maps.floors['2'].outline).toBeUndefined();
     expect(maps.floors['2'].E.graphToPx).toBeUndefined(); // no graph for floor 2
     expect(
       await check(readFileSync(index, 'utf8'), {

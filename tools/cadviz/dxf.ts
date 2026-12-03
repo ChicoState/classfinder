@@ -24,7 +24,12 @@ export type Entity =
     }
   | { type: 'INSERT'; layer: string; at: Point };
 
-export type Drawing = { unitsPerFoot: number; entities: Entity[] };
+export type Drawing = {
+  unitsPerFoot: number;
+  entities: Entity[];
+  /** Model-space entities per layer, counted for every layer (dropped ones only by their layer name). */
+  layerCounts: Record<string, number>;
+};
 
 const UNITS_PER_FOOT: Record<number, number> = {
   1: 12,
@@ -78,22 +83,26 @@ export function readDxf(
       c === 2 && v === 'ENTITIES' && pairs[i - 1]?.[1] === 'SECTION'
   );
   const entities: Entity[] = [];
-  if (start < 0) return { unitsPerFoot, entities };
+  const layerCounts: Record<string, number> = {};
+  if (start < 0) return { unitsPerFoot, entities, layerCounts };
 
   let insertLayer = '';
   for (let i = start + 1; i < pairs.length && pairs[i][1] !== 'ENDSEC'; ) {
     const type = pairs[i][1];
     const group: Array<[number, string]> = [];
     for (i++; i < pairs.length && pairs[i][0] !== 0; i++) group.push(pairs[i]);
-    if (!KEPT.has(type)) continue;
     let layer = group.find(([c]) => c === 8)?.[1] ?? '0';
+    if (!['SEQEND', 'VERTEX'].includes(type)) {
+      layerCounts[layer] = (layerCounts[layer] ?? 0) + 1;
+    }
+    if (!KEPT.has(type)) continue;
     if (type === 'INSERT') insertLayer = layer;
     if (type === 'ATTRIB' && layer === '0') layer = insertLayer;
     if (!keepLayer(layer)) continue; // dropped unread
     const entity = toEntity(type, layer, group);
     if (entity) entities.push(entity);
   }
-  return { unitsPerFoot, entities };
+  return { unitsPerFoot, entities, layerCounts };
 }
 
 function toEntity(

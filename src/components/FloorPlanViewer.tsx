@@ -190,10 +190,8 @@ export default function FloorPlanViewer({
         className="floor-plan"
         viewBox={viewBox}
         role="img"
-        aria-label={
-          `${building.name}, floor ${selectedFloor}` +
-          (facing ? `, facing ${FACING_NAMES[facing]}` : '')
-        }
+        aria-label={`${building.name}, floor ${selectedFloor}`}
+        data-facing={facing}
       >
         <image href={image.href} width={image.width} height={image.height} />
         {segments

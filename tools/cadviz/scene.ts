@@ -36,11 +36,26 @@ export type Door = {
   entrance: boolean;
   accessible: boolean;
 };
+/** What was read from the drawing and what was left out, layer by layer. */
+export type SanitizeReport = {
+  /** Every model-space layer: used for the map, restricted (dropped unread) or ignored. */
+  layers: Array<{
+    layer: string;
+    use: 'used' | 'restricted' | 'ignored';
+    entities: number;
+  }>;
+  rooms: number;
+  /** Rooms drawn plain, never labelled or addressable (storage, mechanical, custodial, ...). */
+  privateRooms: number;
+  doors: number;
+};
+
 export type Scene = {
   rooms: Room[];
   doors: Door[];
   outline: Ring[];
   northUp: boolean;
+  report: SanitizeReport;
 };
 
 type Role =
@@ -279,10 +294,26 @@ export function loadScene(dxfText: string): Scene {
       access.some((p) => dist(p, closestOnSegment(p, from, to)) < 10);
     doors.push({ from, to, entrance, accessible });
   }
+  const layers = Object.entries(drawing.layerCounts)
+    .map(([layer, entities]) => {
+      const role = roleOf(layer);
+      const use: SanitizeReport['layers'][number]['use'] =
+        role === 'restricted' ? 'restricted' : role ? 'used' : 'ignored';
+      return { layer, use, entities };
+    })
+    .sort(
+      (x, y) => x.use.localeCompare(y.use) || x.layer.localeCompare(y.layer)
+    );
   return {
     rooms,
     doors,
     outline,
-    northUp: a.re !== 1 / drawing.unitsPerFoot || a.im !== 0
+    northUp: a.re !== 1 / drawing.unitsPerFoot || a.im !== 0,
+    report: {
+      layers,
+      rooms: rooms.length,
+      privateRooms: rooms.filter((r) => r.kind === 'private').length,
+      doors: doors.length
+    }
   };
 }

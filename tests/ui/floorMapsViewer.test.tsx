@@ -80,7 +80,7 @@ describe('floor plan viewer with cadviz maps', () => {
     );
     const auto = chooseFacing(getFloorMaps('holt', 1)!, nodesOnRoute, 'holt');
     const plan = screen.getByRole('img', {
-      name: /Holt Hall, floor 1, facing/
+      name: 'Holt Hall, floor 1'
     });
     expect(plan.querySelector('image')!.getAttribute('href')).toMatch(
       new RegExp(`floor-1-${auto}\\.svg`)
@@ -100,7 +100,7 @@ describe('floor plan viewer with cadviz maps', () => {
         .getAttribute('aria-pressed')
     ).toBe('true');
     const turned = screen.getByRole('img', {
-      name: /Holt Hall, floor 1, facing/
+      name: 'Holt Hall, floor 1'
     });
     expect(turned.querySelector('image')!.getAttribute('href')).toMatch(
       new RegExp(`floor-1-${other}\\.svg`)

@@ -74,17 +74,18 @@ describe('searchClasses', () => {
 });
 
 describe('class helpers', () => {
-  it('links only to buildings that have indoor maps', () => {
+  it('links every class to directions inside its building', () => {
     const holt = classes.find((c) => c.buildingId === 'holt')!;
     expect(directionsLink(holt)).toBe(
       `/buildings/holt?to=${encodeURIComponent(holt.nodeId)}`
     );
     const ocon = classes.find((c) => c.buildingId === 'ocon')!;
     expect(directionsLink(ocon)).toMatch(/^\/buildings\/oconnell\?to=/);
-    const elsewhere = classes.find(
-      (c) => !['holt', 'ocon'].includes(c.buildingId)
-    )!;
-    expect(directionsLink(elsewhere)).toBeNull();
+    for (const section of classes)
+      expect(directionsLink(section)).not.toBeNull();
+    expect(
+      directionsLink({ ...holt, buildingId: 'nowhere' } as typeof holt)
+    ).toBeNull();
   });
 
   it('formats 24-hour times for people', () => {

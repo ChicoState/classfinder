@@ -1,16 +1,20 @@
 import { useEffect } from 'react';
 import { divIcon } from 'leaflet';
 import {
+  CircleMarker,
   MapContainer,
   Marker,
+  Polygon,
   Polyline,
   Popup,
   TileLayer,
   Tooltip,
-  useMap
+  useMap,
+  useMapEvents
 } from 'react-leaflet';
 import { Link } from 'react-router';
 import { buildings } from '../buildings/registry';
+import { outlines } from '../campus/campusData';
 import type { Journey, LatLng } from '../routing/campusRouting';
 import 'leaflet/dist/leaflet.css';
 
@@ -52,6 +56,11 @@ const buildingMarkerPositions: Record<string, LatLng> = {
   yolo: [39.7284615, -121.8498606]
 };
 
+/** Registry id for a graph building id (O'Connell is `ocon` in the graph). */
+const registryId = (graphId: string) =>
+  Object.values(buildings).find((b) => b.graphBuildingId === graphId)?.id ??
+  graphId;
+
 const campusCenter: LatLng = [39.7296, -121.8465];
 const icon = divIcon({
   className: 'building-node',
@@ -77,14 +86,31 @@ function RouteViewport({ positions }: { positions?: LatLng[] }) {
   return null;
 }
 
+/** Map clicks while choosing a starting spot. */
+function PickHandler({ onPick }: { onPick: (position: LatLng) => void }) {
+  useMapEvents({
+    click: (event) => onPick([event.latlng.lat, event.latlng.lng])
+  });
+  return null;
+}
+
 export default function CampusMap({
   journey = null,
   onEnter,
-  onBuildingSelect
+  onBuildingSelect,
+  focus,
+  start,
+  onPick
 }: {
   journey?: Journey | null;
   onEnter?: () => void;
   onBuildingSelect?: () => void;
+  /** The current outdoor direction step, drawn bold and zoomed to. */
+  focus?: LatLng[];
+  /** A starting spot picked on the map. */
+  start?: LatLng;
+  /** When set, clicking the map picks a starting spot. */
+  onPick?: (position: LatLng) => void;
 }) {
   const outdoor = journey?.outdoor;
   // Render unmapped entrance approaches separately as dashed lines.
@@ -102,7 +128,7 @@ export default function CampusMap({
     }
   }
   return (
-    <div className="campus-map">
+    <div className={`campus-map${onPick ? ' picking' : ''}`}>
       <MapContainer
         center={campusCenter}
         zoom={16}
@@ -114,7 +140,37 @@ export default function CampusMap({
           maxZoom={19}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
-        <RouteViewport positions={outdoor?.positions} />
+        <RouteViewport positions={focus?.length ? focus : outdoor?.positions} />
+        {onPick && <PickHandler onPick={onPick} />}
+        {outlines.map((outline, index) => (
+          <Polygon
+            key={`${outline.graphId}-${index}`}
+            positions={outline.positions}
+            interactive={!onPick}
+            pathOptions={
+              outline.cad
+                ? {
+                    color: '#1d1d1d',
+                    weight: 3,
+                    fillColor: '#f4f4f4',
+                    fillOpacity: 0.55
+                  }
+                : {
+                    color: '#3e3e3e',
+                    weight: 1.5,
+                    dashArray: '5 4',
+                    fillColor: '#969696',
+                    fillOpacity: 0.15
+                  }
+            }
+          >
+            <Tooltip sticky>
+              {outline.cad
+                ? `${buildings[registryId(outline.graphId)]?.name ?? outline.graphId}: floor maps from Facilities CAD`
+                : `${buildings[registryId(outline.graphId)]?.name ?? outline.graphId}: PDF floor plans; polished CAD map pending`}
+            </Tooltip>
+          </Polygon>
+        ))}
         {outdoor && (
           <>
             <Polyline
@@ -129,6 +185,52 @@ export default function CampusMap({
               />
             ))}
           </>
+        )}
+        {focus && focus.length >= 2 && (
+          <>
+            <Polyline
+              positions={focus}
+              pathOptions={{ color: '#ffffff', weight: 12 }}
+            />
+            <Polyline
+              positions={focus}
+              pathOptions={{
+                color: '#1d1d1d',
+                weight: 7,
+                className: 'route-focus-line'
+              }}
+            />
+          </>
+        )}
+        {focus?.[0] && (
+          <CircleMarker
+            center={focus[0]}
+            radius={7}
+            pathOptions={{
+              color: '#ffffff',
+              weight: 3,
+              fillColor: '#1d1d1d',
+              fillOpacity: 1
+            }}
+          >
+            <Tooltip>This step starts here</Tooltip>
+          </CircleMarker>
+        )}
+        {start && (
+          <CircleMarker
+            center={start}
+            radius={9}
+            pathOptions={{
+              color: '#ffffff',
+              weight: 3,
+              fillColor: '#17624f',
+              fillOpacity: 1
+            }}
+          >
+            <Tooltip permanent direction="top">
+              Start
+            </Tooltip>
+          </CircleMarker>
         )}
         {otherBuildings.map((building) => (
           <Marker
@@ -179,9 +281,11 @@ export default function CampusMap({
         })}
       </MapContainer>
       <figcaption>
-        {outdoor
-          ? 'Follow the red path. Click the destination building node for your room directions.'
-          : 'Select a marker to explore a building’s indoor map.'}
+        {onPick
+          ? 'Click anywhere on campus to start from there.'
+          : outdoor
+            ? 'Follow the red path. Click the destination building node for your room directions.'
+            : 'Select a marker to explore a building’s indoor map. Solid outline: floor maps from Facilities CAD.'}
       </figcaption>
     </div>
   );

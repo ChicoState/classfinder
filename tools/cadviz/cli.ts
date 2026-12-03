@@ -19,7 +19,7 @@ import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { format, resolveConfig } from 'prettier';
-import { align, type Alignment, type Graph } from './align.ts';
+import { align, toGraph, type Alignment, type Graph } from './align.ts';
 import { toDxf } from './convert.ts';
 import { apply } from './geometry.ts';
 import {
@@ -29,11 +29,13 @@ import {
   type Layout,
   type Style
 } from './render.ts';
-import { loadScene } from './scene.ts';
+import { loadScene, type SanitizeReport } from './scene.ts';
 
-type FloorMaps = { alignment?: Omit<Alignment, 'a' | 'b'> } & Partial<
-  Record<Facing, Layout & { file: string }>
->;
+type FloorMaps = {
+  alignment?: Omit<Alignment, 'a' | 'b'>;
+  /** Building outline in the floor graph's local feet (needs an aligned graph). */
+  outline?: Array<Array<[number, number]>>;
+} & Partial<Record<Facing, Layout & { file: string }>>;
 type Maps = { building: string; floors: Record<string, FloorMaps> };
 
 /** DWG/DXF files in the given files and folders; a DWG is skipped when its DXF is beside it. */
@@ -84,6 +86,7 @@ export async function main(
     ? JSON.parse(readFileSync(index, 'utf8'))
     : { building, floors: {} };
   const preview: string[] = [];
+  const cleaned: string[] = [];
   let failed = 0;
 
   for (const file of drawings(positionals.map(here))) {
@@ -100,13 +103,21 @@ export async function main(
         : undefined;
       const fit = graph ? align(graph, scene) : undefined;
       const entry: FloorMaps = {};
-      if (fit)
+      if (fit) {
         entry.alignment = {
           matched: fit.matched,
           used: fit.used,
           medianFt: fit.medianFt,
           maxFt: fit.maxFt
         };
+        const r1 = (v: number) => Math.round(v * 10) / 10;
+        entry.outline = scene.outline.map((ring) =>
+          ring.map((p) => {
+            const g = toGraph(fit, p);
+            return [r1(g.x), r1(g.y)] as [number, number];
+          })
+        );
+      }
       for (const facing of Object.keys(FACINGS) as Facing[]) {
         const { svg, layout } = render(scene, facing, style, fit);
         const name = `floor-${Number(floor)}-${facing}.svg`;
@@ -128,6 +139,15 @@ export async function main(
       console.log(
         `${basename(file)}: floor ${Number(floor)}, ${scene.rooms.length} rooms${note}`
       );
+      console.log(`  ${summary(scene.report)}`);
+      cleaned.push(
+        sanitizeSection(
+          Number(floor),
+          scene.report,
+          render(scene, 'N', style).svg,
+          findPdf(repo, building, Number(floor))
+        )
+      );
     } catch (err) {
       failed++;
       console.log(
@@ -142,9 +162,95 @@ export async function main(
     await format(json, { ...(await resolveConfig(index)), parser: 'json' })
   );
   const page = join(tmpdir(), `cadviz-${building}.html`);
-  writeFileSync(page, previewPage(building, preview));
+  writeFileSync(page, previewPage(building, cleaned, preview));
   console.log(`wrote ${out}\npreview: ${pathToFileURL(page).href}`);
   return failed ? 1 : 0;
+}
+
+const tally = (report: SanitizeReport, use: string) => {
+  const rows = report.layers.filter((l) => l.use === use);
+  return {
+    layers: rows.length,
+    entities: rows.reduce((s, l) => s + l.entities, 0)
+  };
+};
+
+/** One line: what was used, dropped unread, ignored, and how many rooms stay unlabelled. */
+export function summary(report: SanitizeReport): string {
+  const [u, r, i] = ['used', 'restricted', 'ignored'].map((use) =>
+    tally(report, use)
+  );
+  const n = (v: number) => v.toLocaleString('en-US');
+  return (
+    `sanitized: used ${u.layers} layers (${n(u.entities)} items), ` +
+    `dropped ${r.layers} restricted layers unread (${n(r.entities)} items), ` +
+    `ignored ${i.layers} other layers (${n(i.entities)} items); ` +
+    `${report.privateRooms} of ${report.rooms} rooms kept private (unlabelled)`
+  );
+}
+
+/** The public Facilities PDF of this floor in csuc-floor-plans/, if the repo has one. */
+function findPdf(
+  repo: string,
+  building: string,
+  floor: number
+): string | undefined {
+  const root = join(repo, 'csuc-floor-plans');
+  if (!existsSync(root)) return undefined;
+  const folder = readdirSync(root).find((f) => {
+    const name = f.toLowerCase();
+    return (
+      name === building ||
+      name.startsWith(building) ||
+      building.startsWith(name.slice(0, 4))
+    );
+  });
+  const file =
+    folder &&
+    readdirSync(join(root, folder)).find((f) => f.endsWith(`-${floor}.pdf`));
+  return file ? join(root, folder, file) : undefined;
+}
+
+const esc = (s: string) =>
+  s.replace(
+    /[&<>"]/g,
+    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!
+  );
+
+/** Before (public PDF) and after (cleaned map), with the layer-by-layer record. */
+function sanitizeSection(
+  floor: number,
+  report: SanitizeReport,
+  svg: string,
+  pdf?: string
+): string {
+  const list = (use: string) =>
+    report.layers
+      .filter((l) => l.use === use)
+      .map(
+        (l) =>
+          `<li><code>${esc(l.layer)}</code> <span>${l.entities}</span></li>`
+      )
+      .join('');
+  const t = (use: string) => tally(report, use);
+  return `<section class="clean"><h2>Floor ${floor}: what cadviz kept and what it left out</h2>
+<div class="cols">
+<div class="col used"><h3>Used for the map · ${t('used').layers} layers, ${t('used').entities} items</h3>
+<p>Room outlines, room numbers and types, door swings, floor notes, accessibility symbols, survey points.</p><ul>${list('used')}</ul></div>
+<div class="col restricted"><h3>Restricted · ${t('restricted').layers} layers, ${t('restricted').entities} items</h3>
+<p>Telecom, electrical, mechanical, plumbing, structural, fire protection. Dropped by layer name; contents never read.</p><ul>${list('restricted')}</ul></div>
+<div class="col ignored"><h3>Ignored · ${t('ignored').layers} layers, ${t('ignored').entities} items</h3>
+<p>Title blocks, drafter details, furniture, glazing and everything else not needed for wayfinding. Also dropped unread.</p><ul>${list('ignored')}</ul></div>
+</div>
+<p class="private">${report.privateRooms} of ${report.rooms} rooms are private (storage, custodial, mechanical): drawn plain, never labelled or routable.</p>
+<div class="ba">
+<figure><figcaption>Before: Facilities' public PDF floor plan</figcaption>${
+    pdf
+      ? `<object data="${pathToFileURL(pdf).href}" type="application/pdf"><p><a href="${pathToFileURL(pdf).href}">Open the public PDF</a></p></object>`
+      : '<p>No public PDF for this floor in csuc-floor-plans/.</p>'
+  }</figure>
+<figure><figcaption>After: sanitized cadviz map (facing N)</figcaption>${svg}</figure>
+</div></section>`;
 }
 
 /** One image with the aligned graph drawn over it (preview only; never written to the repo). */
@@ -177,12 +283,28 @@ function previewCard(
   return `<figure><figcaption>${title}</figcaption>${svg.replace('</svg>', `${overlay}</svg>`)}</figure>`;
 }
 
-function previewPage(building: string, cards: string[]): string {
+function previewPage(
+  building: string,
+  cleaned: string[],
+  cards: string[]
+): string {
   return `<!doctype html><meta charset="utf-8"><title>cadviz: ${building}</title>
-<style>body{margin:0;padding:16px;font:14px Arial,sans-serif;background:#ececec}
-label{display:block;margin-bottom:12px}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
+<style>body{margin:0;padding:24px;font:14px Arial,sans-serif;background:#ececec;color:#111}
+h1{margin:0 0 4px;font-size:26px}h1+p{margin:0 0 20px;color:#555}h2{margin:0 0 12px;font-size:19px}
+.clean{background:#fff;border-top:4px solid #9d2235;padding:16px;margin-bottom:24px;border-radius:4px}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.col{border:1px solid #ddd;border-radius:4px;padding:10px}
+.col h3{margin:0 0 6px;font-size:14px}.col p{margin:0 0 8px;color:#555}.col ul{margin:0;padding:0;list-style:none;max-height:180px;overflow:auto;columns:2}
+.col li{font-size:12px;display:flex;justify-content:space-between;gap:8px;padding-right:8px}.col li span{color:#777}
+.used{border-top:3px solid #2b8a3e}.restricted{border-top:3px solid #9d2235}.ignored{border-top:3px solid #999}
+.private{margin:12px 0;color:#333}.ba{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.ba object{width:100%;height:560px;border:1px solid #ddd}
+label{display:block;margin:8px 0 12px}main{display:grid;grid-template-columns:repeat(auto-fill,minmax(420px,1fr));gap:16px}
 figure{margin:0;background:#fff;padding:8px;border-radius:4px}figcaption{font-weight:700;margin-bottom:6px}
 svg{width:100%;height:auto}body:has(#g:not(:checked)) .graph{display:none}</style>
+<h1>cadviz: ${esc(building)}</h1>
+<p>Local preview only. The drawings and this page never leave this computer; only the cleaned SVG maps are committed.</p>
+${cleaned.join('\n')}
+<h2>All four facings, with the navigation graph lined up automatically</h2>
 <label><input type="checkbox" id="g" checked> show the aligned navigation graph</label>
 <main>${cards.join('\n')}</main>`;
 }
