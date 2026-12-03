@@ -89,3 +89,20 @@ describe('step by step', () => {
     }
   });
 });
+
+describe('campus base map', () => {
+  it('draws lawns, water, roads, paths and buildings without indoor maps, all on campus', async () => {
+    const { basemap } = await import('../../src/campus/campusData');
+    for (const layer of ['green', 'water', 'roads', 'paths'] as const)
+      expect(basemap[layer].length).toBeGreaterThan(0);
+    expect(basemap.buildings.length).toBeGreaterThan(40);
+    const names = basemap.labels.map((l) => l.name);
+    expect(names).toContain('Meriam Library');
+    expect(names.some((n) => /parking|\blot\b/i.test(n))).toBe(false);
+    expect(names).not.toContain('Holt Hall');
+    for (const { position } of basemap.labels) {
+      expect(position[0]).toBeCloseTo(39.73, 1);
+      expect(position[1]).toBeCloseTo(-121.845, 1);
+    }
+  });
+});

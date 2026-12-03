@@ -1150,15 +1150,37 @@ h1 {
   width: 100%;
   aspect-ratio: 16 / 10;
   border: 2px solid #202020;
-  background: #eeeeec;
+  background: #ffffff;
+}
+
+.trip-badge rect {
+  fill: #ffffff;
+  stroke: #1f2328;
+}
+
+.trip-badge text {
+  fill: #1f2328;
+  font-family: Gotham, Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.trip-badge.cad rect {
+  fill: #000000;
+  stroke: #000000;
+}
+
+.trip-badge.cad text {
+  fill: #ffffff;
 }
 
 .trip-map-label {
-  fill: #3e3e3e;
-  stroke: #eeeeec;
+  fill: #4a4d50;
+  stroke: #ffffff;
   paint-order: stroke;
-  font-family: Arial, Helvetica, sans-serif;
-  font-weight: 700;
+  font-family: Gotham, Arial, Helvetica, sans-serif;
+  font-weight: 600;
   text-anchor: middle;
   dominant-baseline: middle;
 }
@@ -1331,4 +1353,86 @@ h1 {
   .directions-head {
     flex-direction: column;
   }
+}
+
+/* Campus map drawn like the CAD floor maps: white ground, black walls, badges. */
+.home-page .campus-map-canvas,
+.home-page .campus-map .leaflet-container {
+  background: #ffffff;
+}
+
+.campus-badge {
+  width: auto !important;
+  height: auto !important;
+  border: 0;
+  background: none;
+}
+
+.campus-badge span {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  padding: 0.12rem 0.45rem;
+  border-radius: 0.6rem;
+  font:
+    700 0.72rem/1.2 Gotham,
+    Arial,
+    Helvetica,
+    sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.badge-cad span {
+  background: #000000;
+  color: #ffffff;
+  font-size: 0.8rem;
+}
+
+.badge-pdf span {
+  border: 1.5px dashed #1f2328;
+  background: #ffffff;
+  color: #1f2328;
+}
+
+.badge-go span {
+  background: #9d2235;
+  color: #ffffff;
+  font-size: 0.8rem;
+  box-shadow: 0 0 0 2px #ffffff;
+}
+
+.badge-soon span {
+  border: 1px solid #75787b;
+  background: #f1f1ef;
+  color: #4a4d50;
+  font-weight: 400;
+}
+
+.campus-badge:focus-visible span,
+.campus-badge:hover span {
+  outline: 2px solid #9d2235;
+  outline-offset: 1px;
+}
+
+.campus-label {
+  width: auto !important;
+  height: auto !important;
+  border: 0;
+  background: none;
+  pointer-events: none;
+}
+
+.campus-label span {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  color: #4a4d50;
+  font:
+    600 0.66rem/1.1 Gotham,
+    Arial,
+    Helvetica,
+    sans-serif;
+  text-shadow:
+    0 0 2px #e0e0e0,
+    0 0 2px #e0e0e0;
+  white-space: nowrap;
 }

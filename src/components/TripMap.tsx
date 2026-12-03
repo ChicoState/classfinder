@@ -144,36 +144,39 @@ export default function TripMap({
           y={view.y}
           width={view.w}
           height={view.h}
-          fill="#eeeeec"
+          fill="#ffffff"
         />
         <g transform={matrix(screen)} opacity={indoor ? 0.55 : 1}>
-          <g fill="#dfe6d6">
+          <g fill="#e6ece0">
             {campus.green.map((r, i) => (
               <path key={i} d={ringPath(r)} />
             ))}
           </g>
-          <g fill="none" stroke="#bcd0da" strokeWidth={14 * px}>
+          <g fill="none" stroke="#c9d6dc" strokeWidth={10 * px}>
             {campus.water.map((r, i) => (
               <path key={i} d={ringPath(r, false)} />
             ))}
           </g>
-          <g fill="none" stroke="#ffffff" strokeWidth={10 * px}>
+          <g fill="none" stroke="#dcdcd8" strokeWidth={12 * px}>
             {campus.roads.map((r, i) => (
               <path key={i} d={ringPath(r, false)} />
             ))}
           </g>
-          <g fill="none" stroke="#cfcfca" strokeWidth={3 * px}>
+          <g fill="none" stroke="#c4c4bf" strokeWidth={2.5 * px}>
             {campus.paths.map((r, i) => (
               <path key={i} d={ringPath(r, false)} />
             ))}
           </g>
-          <g strokeWidth={1.5 * px}>
+          <g>
             {campus.buildings.map((b, i) => (
               <path
                 key={i}
                 d={ringPath(b.ring)}
-                fill={b.graphId ? '#c8c8c8' : '#d9d9d6'}
-                stroke={b.graphId ? '#3e3e3e' : '#b3b3ad'}
+                fill={b.graphId ? '#ffffff' : '#e0e0e0'}
+                stroke={b.graphId ? '#000000' : '#1f2328'}
+                strokeWidth={
+                  (b.graphId === 'holt' ? 4 : b.graphId ? 2.5 : 1.5) * px
+                }
                 strokeDasharray={
                   b.graphId && b.graphId !== 'holt'
                     ? `${6 * px} ${4 * px}`
@@ -198,17 +201,39 @@ export default function TripMap({
             .filter((b) => b.name && !/\blot\b|parking/i.test(b.name))
             .map((b, i) => {
               const c = toScreen(centroid(b.ring));
+              const size = (b.graphId ? 13 : 12) * px;
+              if (!b.graphId)
+                return (
+                  <text
+                    key={i}
+                    className="trip-map-label"
+                    x={c.x}
+                    y={c.y}
+                    fontSize={size}
+                    strokeWidth={3 * px}
+                  >
+                    {b.name}
+                  </text>
+                );
+              // Buildings with indoor maps get the floor maps' badges.
+              const w = b.name!.length * size * 0.6 + 12 * px;
+              const h = size + 8 * px;
+              const cad = b.graphId === 'holt';
               return (
-                <text
-                  key={i}
-                  className="trip-map-label"
-                  x={c.x}
-                  y={c.y}
-                  fontSize={13 * px}
-                  strokeWidth={4 * px}
-                >
-                  {b.name}
-                </text>
+                <g key={i} className={`trip-badge${cad ? ' cad' : ''}`}>
+                  <rect
+                    x={c.x - w / 2}
+                    y={c.y - h / 2}
+                    width={w}
+                    height={h}
+                    rx={h / 2}
+                    strokeWidth={1.5 * px}
+                    strokeDasharray={cad ? undefined : `${4 * px} ${3 * px}`}
+                  />
+                  <text x={c.x} y={c.y} fontSize={size}>
+                    {b.name}
+                  </text>
+                </g>
               );
             })}
         <defs>

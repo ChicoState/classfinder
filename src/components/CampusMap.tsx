@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { divIcon } from 'leaflet';
 import {
   CircleMarker,
@@ -7,13 +7,12 @@ import {
   Polygon,
   Polyline,
   Popup,
-  TileLayer,
   Tooltip,
   useMap,
   useMapEvents
 } from 'react-leaflet';
 import { buildings } from '../buildings/registry';
-import { outlines } from '../campus/campusData';
+import { basemap, outlines } from '../campus/campusData';
 import type { Journey, LatLng } from '../routing/campusRouting';
 import 'leaflet/dist/leaflet.css';
 
@@ -61,18 +60,83 @@ const registryId = (graphId: string) =>
   graphId;
 
 const campusCenter: LatLng = [39.7296, -121.8465];
-const icon = divIcon({
-  className: 'building-node',
-  html: '<span aria-hidden="true"></span>',
-  iconSize: [22, 22],
-  iconAnchor: [11, 11]
-});
-const destinationIcon = divIcon({
-  className: 'building-node destination-node',
-  html: '<span aria-hidden="true">↓</span>',
-  iconSize: [32, 32],
-  iconAnchor: [16, 16]
-});
+const esc = (text: string) =>
+  text.replace(/[&<>"]/g, (ch) => `&#${ch.charCodeAt(0)};`);
+/** Building name badges in the floor maps' style: black for CAD maps, outlined for PDF plans. */
+const badge = (name: string, kind: 'cad' | 'pdf' | 'go' | 'soon') =>
+  divIcon({
+    className: `campus-badge badge-${kind}`,
+    html: `<span>${esc(name)}</span>`,
+    iconSize: undefined,
+    iconAnchor: undefined
+  });
+
+/** Buildings that already have a badge; the base map leaves their names out. */
+const badged = new Set(otherBuildings.map((b) => b.name.toLowerCase()));
+
+/** The campus drawn like the CAD floor maps; OpenStreetMap data, credited in the corner. */
+function BaseMap() {
+  const map = useMap();
+  const [zoom, setZoom] = useState(map.getZoom());
+  useMapEvents({ zoomend: () => setZoom(map.getZoom()) });
+  useEffect(() => {
+    map.attributionControl?.addAttribution(
+      'Campus data &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    );
+  }, [map]);
+  const quiet = { interactive: false, bubblingMouseEvents: true };
+  return (
+    <>
+      <Polygon
+        positions={basemap.green}
+        pathOptions={{
+          ...quiet,
+          stroke: false,
+          fillColor: '#e6ece0',
+          fillOpacity: 1
+        }}
+      />
+      <Polyline
+        positions={basemap.water}
+        pathOptions={{ ...quiet, color: '#c9d6dc', weight: 7 }}
+      />
+      <Polyline
+        positions={basemap.roads}
+        pathOptions={{ ...quiet, color: '#dcdcd8', weight: 9 }}
+      />
+      <Polyline
+        positions={basemap.paths}
+        pathOptions={{ ...quiet, color: '#c4c4bf', weight: 2 }}
+      />
+      <Polygon
+        positions={basemap.buildings.map((b) => b.positions)}
+        pathOptions={{
+          ...quiet,
+          color: '#1f2328',
+          weight: 1.5,
+          fillColor: '#e0e0e0',
+          fillOpacity: 1
+        }}
+      />
+      {zoom >= 17 &&
+        basemap.labels
+          .filter((label) => !badged.has(label.name.toLowerCase()))
+          .map((label) => (
+            <Marker
+              key={label.name}
+              position={label.position}
+              interactive={false}
+              keyboard={false}
+              icon={divIcon({
+                className: 'campus-label',
+                html: `<span>${esc(label.name)}</span>`,
+                iconSize: undefined
+              })}
+            />
+          ))}
+    </>
+  );
+}
 
 function RouteViewport({ positions }: { positions?: LatLng[] }) {
   const map = useMap();
@@ -82,6 +146,11 @@ function RouteViewport({ positions }: { positions?: LatLng[] }) {
       { padding: [40, 40], maxZoom: 18, animate: false }
     );
   }, [map, positions]);
+  return null;
+}
+
+function ZoomWatch({ onZoom }: { onZoom: (zoom: number) => void }) {
+  const map = useMapEvents({ zoomend: () => onZoom(map.getZoom()) });
   return null;
 }
 
@@ -124,6 +193,7 @@ export default function CampusMap({
         segments.push([a, b]);
     }
   }
+  const [zoom, setZoom] = useState(16);
   const open = (id: string) =>
     onOpenBuilding ? { click: () => onOpenBuilding(id) } : undefined;
   return (
@@ -131,14 +201,17 @@ export default function CampusMap({
       <MapContainer
         center={campusCenter}
         zoom={16}
+        minZoom={15}
+        maxZoom={20}
+        maxBounds={[
+          [39.7225, -121.8565],
+          [39.7365, -121.836]
+        ]}
         scrollWheelZoom
         className="campus-map-canvas"
       >
-        <TileLayer
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-          maxZoom={19}
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        />
+        <BaseMap />
+        <ZoomWatch onZoom={setZoom} />
         <RouteViewport positions={outdoor?.positions} />
         {onPick && <PickHandler onPick={onPick} />}
         {outlines.map((outline, index) => {
@@ -152,18 +225,18 @@ export default function CampusMap({
                 outline.cad
                   ? {
                       bubblingMouseEvents: false,
-                      color: '#1d1d1d',
-                      weight: 3,
-                      fillColor: '#f4f4f4',
-                      fillOpacity: 0.55
+                      color: '#000000',
+                      weight: 4,
+                      fillColor: '#ffffff',
+                      fillOpacity: 1
                     }
                   : {
                       bubblingMouseEvents: false,
-                      color: '#3e3e3e',
-                      weight: 1.5,
-                      dashArray: '5 4',
-                      fillColor: '#969696',
-                      fillOpacity: 0.15
+                      color: '#1f2328',
+                      weight: 2.5,
+                      dashArray: '6 4',
+                      fillColor: '#ffffff',
+                      fillOpacity: 1
                     }
               }
             >
@@ -208,11 +281,11 @@ export default function CampusMap({
             </Tooltip>
           </CircleMarker>
         )}
-        {otherBuildings.map((building) => (
+        {(zoom >= 17 ? otherBuildings : []).map((building) => (
           <Marker
             key={building.id}
             position={building.position}
-            icon={icon}
+            icon={badge(building.name, 'soon')}
             title={building.name}
           >
             <Popup>
@@ -231,22 +304,19 @@ export default function CampusMap({
             <Marker
               key={`${id}-${destination}`}
               position={destination ? outdoor.positions.at(-1)! : position}
-              icon={destination ? destinationIcon : icon}
+              icon={badge(
+                destination
+                  ? `${buildings[id].name} · see inside ▸`
+                  : buildings[id].name,
+                destination ? 'go' : id === 'holt' ? 'cad' : 'pdf'
+              )}
               title={title}
               alt={title}
               ref={(marker) => {
                 marker?.getElement()?.setAttribute('aria-label', title);
               }}
               eventHandlers={open(id)}
-            >
-              <Tooltip
-                direction="top"
-                permanent={destination}
-                offset={[0, -10]}
-              >
-                {destination ? 'Click to see inside' : buildings[id].name}
-              </Tooltip>
-            </Marker>
+            />
           );
         })}
       </MapContainer>

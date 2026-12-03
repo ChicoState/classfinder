@@ -18,6 +18,10 @@ import type { LatLng } from '../routing/campusRouting';
 type Ring = Array<[number, number]>;
 const data = features as unknown as {
   buildings: Array<{ name?: string; graphId?: string; ring: Ring }>;
+  green: Ring[];
+  water: Ring[];
+  paths: Ring[];
+  roads: Ring[];
 };
 
 export type Outline = { graphId: string; cad: boolean; positions: LatLng[] };
@@ -47,6 +51,30 @@ export const outlines: Outline[] = [
       positions: toLatLng(b.ring)
     }))
 ];
+
+/**
+ * The campus drawn in the same style as the CAD floor maps, instead of map tiles:
+ * lawns, water, roads, footpaths and every building outline, in latitude/longitude.
+ */
+export const basemap = {
+  green: data.green.map(toLatLng),
+  water: data.water.map(toLatLng),
+  roads: data.roads.map(toLatLng),
+  paths: data.paths.map(toLatLng),
+  buildings: data.buildings
+    .filter((b) => !b.graphId)
+    .map((b) => ({ name: b.name, positions: toLatLng(b.ring) })),
+  /** Labels for named buildings without indoor maps, at their centres. */
+  labels: data.buildings
+    .filter((b) => !b.graphId && b.name && !/\blot\b|parking/i.test(b.name))
+    .map((b) => ({
+      name: b.name!,
+      position: campusPositionToGps({
+        x: b.ring.reduce((sum, p) => sum + p[0], 0) / b.ring.length,
+        y: b.ring.reduce((sum, p) => sum + p[1], 0) / b.ring.length
+      })
+    }))
+};
 
 const nodes = getLoadedNodes();
 const graph = getLoadedGraph();

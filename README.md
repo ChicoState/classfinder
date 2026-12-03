@@ -270,8 +270,11 @@ Building pages (`/buildings/<id>`, `?to=<room node id>`) use the same search
 boxes, limited to that building, and pick rooms on their own floor map. Every
 page uses the grey style from `src/.tastemaker/style-lock.md`.
 
-The campus map outlines each building with indoor directions: solid where floor
-maps come from Facilities CAD (Holt), dashed where only PDF floor plans exist.
+The campus map is drawn from the bundled campus data in the same style as the
+CAD floor maps, with no map tiles, so it also works offline: lawns, water,
+roads, paths and buildings, with name badges. Buildings with indoor directions
+are white: a solid outline and a black badge where floor maps come from
+Facilities CAD (Holt), dashed where only PDF floor plans exist.
 Outlines come from the OpenStreetMap snapshot (© OpenStreetMap contributors,
 ODbL); regenerate `src/campus/campus-features.json` offline with
 `node tools/campus/build-campus-features.mjs`.
