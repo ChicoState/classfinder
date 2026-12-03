@@ -21,6 +21,7 @@ function instructionsBetween(
     end.position.x,
     end.position.y,
     end.floorId,
+    buildingId,
     buildingId
   );
 }

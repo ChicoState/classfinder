@@ -11,7 +11,7 @@ it.each(['/', '/map'])('renders the campus entry at %s', (path) => {
       <App />
     </MemoryRouter>
   );
-  expect(screen.getByText(/Enter your class schedule/)).toBeTruthy();
+  expect(screen.getByText(/Find your way to class/)).toBeTruthy();
 });
 
 it('offers recovery from an unavailable building', () => {
@@ -24,7 +24,7 @@ it('offers recovery from an unavailable building', () => {
     screen.getByRole('heading', { name: 'Building unavailable' })
   ).toBeTruthy();
   fireEvent.click(screen.getByRole('link', { name: 'Back to campus map' }));
-  expect(screen.getByText(/Enter your class schedule/)).toBeTruthy();
+  expect(screen.getByText(/Find your way to class/)).toBeTruthy();
 });
 
 it('limits choices to the building and updates routes when endpoints change', () => {

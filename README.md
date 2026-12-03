@@ -1,6 +1,6 @@
 # ClassFinder
 
-ClassFinder will help students enter classes and receive campus directions. The repository now contains the initial Vite/React application shell; class-entry behavior, routing logic, and campus data are still being built.
+ClassFinder gives students room-to-room directions across twelve campus buildings. Select two rooms to see both building maps and the outdoor walking route. Click the destination marker to jump to arrival directions. See the [classroom directions guide](docs/classroom-directions.md) for details.
 
 ## Repository map
 
@@ -60,17 +60,16 @@ floor.
 `src/pathingAdapter.ts` converts a computed path into ordered, generic navigation
 instructions. Corridors and outdoor paths use left/right/straight guidance; doors,
 ramps, stairs, and elevators use their movement type, with vertical transfers naming
-their destination floor. `getReadableInstructions` accepts an optional seventh
-argument, `buildingId` (`'lang'` for Langdon); it defaults to `'ocon'` for
-existing callers. Both endpoints are selected within that building. Unknown
-buildings return `null`. Coordinate arguments and returned positions are global
-campus feet, matching the loaded nodes. For routes between different buildings,
-select the loaded start/destination nodes and call `calculatePath` directly.
+their destination floor. Use `getReadableInstructionsBetweenNodes` for known
+graph node IDs. Coordinate callers use `getReadableInstructions`, which takes
+optional start and end graph building IDs to restrict snapping independently.
+Coordinate arguments and returned positions are global campus feet. Use
+`'outside'` and floor 0 to snap to outdoor nodes.
 
-`gpsToCampusPosition(latitude, longitude)` in `pathingAdapter.ts` converts GPS
-degrees into the same global campus feet coordinates used by loaded nodes
-(`x` east, `y` north), using the saved campus origin and projection. It does not
-choose a building, infer a floor, or snap to a graph node.
+`gpsToCampusPosition(latitude, longitude)` and `campusPositionToGps(position)`
+in `src/graph/coordinates.ts` convert between GPS degrees and global campus feet
+(`x` east, `y` north). The room planner uses this conversion for the Leaflet
+overlay and renders indoor route positions through the inverse building transform.
 
 This data belongs in `src/data` because it is part of the application and is
 imported by the loader. A root-level data directory would make more sense for
@@ -115,11 +114,8 @@ npx prettier --write src/data/outdoor/campus.json src/data/outdoor/manual-review
 
 The preview tool reuses the machine-local `@napi-rs/canvas` installation documented
 in the floor-plan skill. Set `CLASSFINDER_PDF_TOOLS` to that tool directory on
-another machine; no application dependency was added. Filter outdoor snapping
-saved outdoor nodes use `buildingId: null`; loaded candidates use
-`buildingId === 'outside'` and `floorId === 0` under the current loader. The existing
-building-oriented instruction adapter is unchanged; use the graph and Dijkstra
-directly for outdoor-only paths.
+another machine. Saved outdoor nodes use `buildingId: null`; the loader assigns
+`buildingId: 'outside'` and preserves `floorId: 0`.
 
 ### O’Connell–Langdon alignment and route verification
 

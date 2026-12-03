@@ -64,3 +64,12 @@ export function gpsToCampusPosition(
       degreesToFeet
   };
 }
+
+export function campusPositionToGps({ x, y }: Vector2): [number, number] {
+  const projection = globalFrame.outdoorProjection;
+  const degreesToFeet = projection.radiansPerDegree * projection.feetPerMeter;
+  return [
+    globalFrame.latitude + y / (projection.northRadiusMeters * degreesToFeet),
+    globalFrame.longitude + x / (projection.eastRadiusMeters * degreesToFeet)
+  ];
+}
