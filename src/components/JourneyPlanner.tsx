@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { buildings } from '../buildings/registry';
 import {
-  getRooms,
   planJourney,
   stepsOf,
   type IndoorLeg,
@@ -9,96 +8,52 @@ import {
   type LatLng,
   type Step
 } from '../routing/campusRouting';
-import {
-  nearbyBuildingName,
-  nearestCampusNode,
-  randomCampusNode
-} from '../campus/campusData';
+import { nearestCampusNode, randomCampusNode } from '../campus/campusData';
+import { placeName, searchPlaces, type Place } from '../campus/placeSearch';
+import { scheduleInfo } from '../courses/classSearch';
 import { campusPositionToGps } from '../graph/coordinates';
 import { getLoadedNodes } from '../pathingAdapter';
 import CampusMap from './CampusMap';
 import AsciiWalker from './AsciiWalker';
-import ClassSearch from './ClassSearch';
+import PlaceField from './PlaceField';
 import FloorPlanViewer from './FloorPlanViewer';
 import type { Node } from '../lib/graph';
 
-const CAMPUS = 'campus';
-const choices = Object.values(buildings).sort((a, b) =>
-  a.name.localeCompare(b.name)
-);
+type Field = 'from' | 'to';
 const nodeById = new Map(getLoadedNodes().map((node) => [node.id, node]));
-const registryIdOf = (graphId: string) =>
-  Object.values(buildings).find((b) => b.graphBuildingId === graphId)?.id;
+const VERB: Record<Field, string> = { from: 'Start at', to: 'Go to' };
 
-function RoomPicker({
-  legend,
+/** A building's floor map in the map frame, for clicking a room. */
+function FloorPicker({
   buildingId,
-  value,
-  allowCampus = false,
-  campusLabel,
-  onBuilding,
-  onChange,
-  onRandom
+  field,
+  onPick,
+  onBack
 }: {
-  legend: string;
   buildingId: string;
-  value: string;
-  allowCampus?: boolean;
-  campusLabel?: string;
-  onBuilding: (id: string) => void;
-  onChange: (id: string) => void;
-  onRandom?: () => void;
+  field: Field;
+  onPick: (nodeId: string) => void;
+  onBack: () => void;
 }) {
-  const rooms = buildingId === CAMPUS ? [] : getRooms(buildingId);
+  const building = buildings[buildingId];
   return (
-    <fieldset className="room-picker">
-      <legend>{legend}</legend>
-      <label>
-        {legend} building
-        <select
-          value={buildingId}
-          onChange={(event) => {
-            onBuilding(event.target.value);
-            onChange('');
-          }}
-        >
-          {allowCampus && (
-            <option value={CAMPUS}>A spot on campus (pick on the map)</option>
-          )}
-          {choices.map((building) => (
-            <option key={building.id} value={building.id}>
-              {building.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {buildingId === CAMPUS ? (
-        <div className="campus-pick">
-          <p>
-            {campusLabel ?? 'Click the campus map to choose where you are.'}
-          </p>
-          <button type="button" onClick={onRandom}>
-            Random spot
-          </button>
-        </div>
-      ) : (
-        <label>
-          {legend} room
-          <select
-            required
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-          >
-            <option value="">Choose a room</option>
-            {rooms.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-    </fieldset>
+    <div className="floor-picker">
+      <div className="floor-picker-bar">
+        <button type="button" onClick={onBack}>
+          ◀ Campus map
+        </button>
+        <p>
+          {field === 'from'
+            ? `Click the room in ${building.name} where you start.`
+            : `Click your destination room in ${building.name}.`}
+        </p>
+      </div>
+      <FloorPlanViewer
+        building={building}
+        routeNodes={[]}
+        pick={{ onPick, verb: VERB[field] }}
+      />
+    </div>
   );
 }
 
@@ -187,32 +142,46 @@ export default function JourneyPlanner({
 }: {
   onBuildingSelect?: () => void;
 }) {
-  const [fromBuilding, setFromBuilding] = useState('oconnell');
-  const [toBuilding, setToBuilding] = useState('oconnell');
-  const [fromId, setFromId] = useState('');
-  const [toId, setToId] = useState('');
-  const [journey, setJourney] = useState<Journey | null>(null);
-  const [submitted, setSubmitted] = useState(false);
+  const [ends, setEnds] = useState<Record<Field, string>>({ from: '', to: '' });
+  const [target, setTarget] = useState<Field | null>(null);
+  const [pickBuilding, setPickBuilding] = useState<string | null>(null);
   const [active, setActive] = useState(-1);
-  const clear = () => {
-    setJourney(null);
-    setSubmitted(false);
+  const fromId = ends.from;
+  const toId = ends.to;
+  const journey: Journey | null = useMemo(
+    () => (fromId && toId ? planJourney(fromId, toId) : null),
+    [fromId, toId]
+  );
+  const setEnd = (field: Field, id: string) => {
+    setEnds((current) => ({ ...current, [field]: id }));
     setActive(-1);
+    setPickBuilding(null);
+    setTarget(null);
   };
-  const change = (setter: (value: string) => void) => (value: string) => {
-    setter(value);
-    clear();
+  // The map picks for the field the student asked for, else the first empty one.
+  const picking: Field | null =
+    target ?? (!fromId ? 'from' : !toId ? 'to' : null);
+  const choose = (field: Field) => (place: Place) => {
+    if (place.kind === 'building') {
+      setTarget(field);
+      setPickBuilding(place.id);
+    } else setEnd(field, place.id);
   };
+  const fieldProps = (field: Field) => ({
+    chosen: ends[field] ? placeName(ends[field]) : undefined,
+    search: (query: string) => searchPlaces(query),
+    picking: picking === field,
+    onChoose: choose(field),
+    onClear: () => setEnd(field, ''),
+    onPickOnMap: () => {
+      setTarget(field);
+      setPickBuilding(null);
+    }
+  });
 
-  const fromNode: Node | undefined =
-    fromBuilding === CAMPUS ? nodeById.get(fromId as Node['id']) : undefined;
-  const campusLabel = fromNode
-    ? `Starting near ${nearbyBuildingName(fromNode) ?? 'the campus paths'}.`
-    : undefined;
-  const pickStart = (node: Node) => {
-    setFromId(node.id);
-    clear();
-  };
+  const fromNode: Node | undefined = nodeById.get(fromId as Node['id']);
+  const campusStartNode =
+    fromNode?.buildingId === 'outside' ? fromNode : undefined;
 
   // Every instruction of the trip, in order, with the leg it belongs to.
   const departureSteps: JourneyStep[] = journey?.departure
@@ -261,43 +230,33 @@ export default function JourneyPlanner({
             Find your class, or choose two rooms, to see the building maps and
             the campus walk between them.
           </p>
-          <ClassSearch
-            onChoose={(section) => {
-              const id = registryIdOf(section.buildingId);
-              if (!id) return;
-              setToBuilding(id);
-              setToId(section.nodeId);
-              clear();
-            }}
-          />
-          <form
-            className="journey-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSubmitted(true);
-              setActive(-1);
-              setJourney(planJourney(fromId, toId));
-            }}
-          >
-            <RoomPicker
-              legend="From"
-              buildingId={fromBuilding}
-              value={fromId}
-              allowCampus
-              campusLabel={campusLabel}
-              onBuilding={setFromBuilding}
-              onChange={change(setFromId)}
-              onRandom={() => pickStart(randomCampusNode())}
+          <div className="journey-form">
+            <PlaceField
+              label="From"
+              placeholder="Class, room number or building"
+              {...fieldProps('from')}
             />
-            <RoomPicker
-              legend="To"
-              buildingId={toBuilding}
-              value={toId}
-              onBuilding={setToBuilding}
-              onChange={change(setToId)}
+            {!fromId && (
+              <button
+                type="button"
+                className="random-spot"
+                onClick={() => setEnd('from', randomCampusNode().id)}
+              >
+                Random spot on campus
+              </button>
+            )}
+            <PlaceField
+              label="To"
+              placeholder="Class, e.g. CSCI 430, or room, e.g. Holt 304"
+              {...fieldProps('to')}
             />
-            <button type="submit">Get directions</button>
-          </form>
+            {scheduleInfo.sample && (
+              <p className="sample-note">
+                Sample schedule: classes are randomly generated for testing and
+                are not real Chico State classes.
+              </p>
+            )}
+          </div>
           <div className="setup-note" role="status">
             {journey
               ? journey.outdoor
@@ -305,33 +264,52 @@ export default function JourneyPlanner({
                 : fromId === toId
                   ? 'You are already at this room.'
                   : 'Both rooms are in the same building. Indoor directions are below.'
-              : submitted
-                ? 'No complete route is available for these rooms. Try another room.'
-                : fromBuilding === CAMPUS && !fromNode
-                  ? 'Click the campus map to choose your starting spot.'
-                  : 'Select a building and room for each end of your walk.'}
+              : fromId && toId
+                ? 'No complete route is available for these places. Try another room.'
+                : picking === 'from'
+                  ? 'Where are you starting? Search above, or click a building or a spot on the map.'
+                  : 'Where are you going? Search for your class or room, or click a building on the map.'}
           </div>
         </div>
         <div className="campus-map-column">
           <figure className="campus-map-frame">
-            <CampusMap
-              journey={journey}
-              focus={focus}
-              start={fromNode && campusPositionToGps(fromNode.position)}
-              onPick={
-                fromBuilding === CAMPUS && !journey
-                  ? (position) => pickStart(nearestCampusNode(position))
-                  : undefined
-              }
-              onBuildingSelect={onBuildingSelect}
-              onEnter={() => {
-                onBuildingSelect?.();
-                setActive(arrivalOffset);
-                requestAnimationFrame(() =>
-                  document.getElementById('arrival-title')?.focus()
-                );
-              }}
-            />
+            {pickBuilding && picking ? (
+              <FloorPicker
+                buildingId={pickBuilding}
+                field={picking}
+                onPick={(id) => setEnd(picking, id)}
+                onBack={() => setPickBuilding(null)}
+              />
+            ) : (
+              <CampusMap
+                journey={journey}
+                focus={focus}
+                start={
+                  campusStartNode &&
+                  campusPositionToGps(campusStartNode.position)
+                }
+                onPick={
+                  picking === 'from'
+                    ? (position) =>
+                        setEnd('from', nearestCampusNode(position).id)
+                    : undefined
+                }
+                onPickBuilding={picking ? setPickBuilding : undefined}
+                pickHint={
+                  picking === 'from'
+                    ? 'Click a building to choose your starting room, or anywhere outside to start there.'
+                    : 'Click a building to choose your destination room.'
+                }
+                onBuildingSelect={onBuildingSelect}
+                onEnter={() => {
+                  onBuildingSelect?.();
+                  setActive(arrivalOffset);
+                  requestAnimationFrame(() =>
+                    document.getElementById('arrival-title')?.focus()
+                  );
+                }}
+              />
+            )}
           </figure>
           <AsciiWalker />
         </div>

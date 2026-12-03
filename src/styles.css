@@ -711,89 +711,251 @@ h1 {
   }
 }
 
-/* Class search, campus starts and step-by-step directions in the planner.
-   Same grey utility style as the rest of the home page. */
-.home-page .class-search {
-  margin-top: 1rem;
-  padding: 0.75rem;
-  border: 1px solid #969696;
-  background: #f4f4f4;
+/* Place search, map picking and step-by-step directions.
+   Same grey utility style as the rest of the site. */
+.place-field {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.6rem;
+  border: 1px solid var(--home-mid);
+  background: var(--home-light);
 }
 
-.class-search h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
+.place-field.is-picking {
+  border: 2px solid var(--home-ink);
+  padding: calc(0.6rem - 1px);
 }
 
-.class-search-input {
+.place-label {
+  display: block;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.place-input {
   display: grid;
   gap: 0.25rem;
-  font-size: 0.875rem;
 }
 
-.home-page .class-search input {
+.home-page .place-input input {
   min-height: 2.5rem;
   padding: 0.4rem 0.5rem;
-  border: 2px solid #3e3e3e;
+  border: 2px solid var(--home-dark);
   border-radius: 0;
   background: #fff;
-  color: #1d1d1d;
+  color: var(--home-ink);
   font: inherit;
 }
 
-.class-search .sample-note {
-  margin: 0.4rem 0 0;
-  color: #3e3e3e;
+.home-page .place-field .pick-on-map {
+  justify-self: start;
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.home-page .place-field .pick-on-map[aria-pressed='true'] {
+  background: var(--home-dark);
+  box-shadow:
+    inset 1px 1px var(--home-ink),
+    inset -1px -1px var(--home-mid);
+  color: #fff;
+}
+
+.place-chosen {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.6rem;
+  align-items: center;
+}
+
+.place-chosen .place-label,
+.place-chosen strong {
+  grid-column: 1;
+}
+
+.home-page .place-chosen button {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.place-empty {
+  margin: 0;
+  font-family: 'Courier New', Courier, monospace;
   font-size: 0.75rem;
 }
 
-.class-results {
-  max-height: 14rem;
-  margin: 0.5rem 0 0;
+.place-results {
+  max-height: 15rem;
+  margin: 0;
   padding: 0;
   overflow-y: auto;
-  border: 1px solid #969696;
+  border: 2px solid var(--home-dark);
   background: #fff;
   list-style: none;
 }
 
-.class-results li {
+.place-results li + li {
+  border-top: 1px solid var(--home-panel);
+}
+
+.home-page .place-results button {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 0.75rem;
-  align-items: center;
-  padding: 0.45rem 0.6rem;
-  border-bottom: 1px solid #dcdcdc;
-  font-size: 0.875rem;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.5rem;
+  width: 100%;
+  min-height: 0;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  background: #fff;
+  box-shadow: none;
+  font-weight: 400;
+  text-align: left;
 }
 
-.class-results li > :is(button, a, span:last-child) {
+.home-page .place-results button:hover,
+.home-page .place-results button:focus-visible {
+  background: var(--home-panel);
+}
+
+.place-kind {
   grid-row: 1 / span 2;
-  grid-column: 2;
+  align-self: start;
+  min-width: 4.8rem;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid var(--home-dark);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
 }
 
-.home-page .class-results button {
+.place-kind.kind-class {
+  background: var(--home-dark);
+  color: #fff;
+}
+
+.place-title {
+  font-weight: 700;
+}
+
+.place-detail {
+  color: var(--home-dark);
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.72rem;
+}
+
+.home-page .random-spot {
+  justify-self: start;
   min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.sample-note {
+  margin: 0;
+  color: var(--home-dark);
+  font-size: 0.72rem;
+}
+
+.floor-picker-bar {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--home-dark);
+  background: #eeeeee;
+}
+
+.floor-picker-bar p {
+  margin: 0;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.78rem;
+}
+
+.home-page .floor-picker-bar button {
+  min-height: 2rem;
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+}
+
+.home-page .campus-map-frame .floor-tabs {
+  margin: 0 0 0.5rem;
+  gap: 0.35rem;
+}
+
+.home-page .campus-map-frame .facing-tabs {
+  margin-top: 0;
+}
+
+.home-page .campus-map-frame .floor-tabs button {
+  min-height: 2.1rem;
   padding: 0.2rem 0.6rem;
 }
 
-.class-meta {
-  color: #3e3e3e;
-  font-family: Courier, monospace;
-  font-size: 0.75rem;
+.home-page .campus-map-frame .floor-plan {
+  height: min(64vh, 520px);
+  min-height: 22rem;
+  max-height: none;
+  border: 2px solid #202020;
 }
 
-.campus-pick {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
+.home-page .floor-tabs button[aria-selected='true'] {
+  background: var(--home-dark);
+  box-shadow:
+    inset 1px 1px var(--home-ink),
+    inset -1px -1px var(--home-mid);
+  color: #fff;
 }
 
-.campus-pick p {
-  flex: 1 1 12rem;
-  margin: 0;
-  font-size: 0.875rem;
+.floor-plan.picking {
+  cursor: crosshair;
+}
+
+.room-dot {
+  fill: #fff;
+  stroke: var(--home-ink, #1d1d1d);
+  stroke-width: 2.5;
+  cursor: pointer;
+}
+
+.room-dot:hover,
+.room-dot:focus-visible {
+  fill: #b82d24;
+  stroke: #fff;
+  outline: none;
+}
+
+.home-page .building-panel h1 {
+  max-width: none;
+  font-size: clamp(2rem, 4.5vw, 3.25rem);
+}
+
+.home-page .notice-panel {
+  display: block;
+  max-width: 36rem;
+}
+
+.home-page .back-link {
+  display: inline-block;
+  margin-top: 1rem;
+  padding: 0.35rem 0.6rem;
+  border: 2px solid var(--home-dark);
+  background: var(--home-panel);
+  box-shadow:
+    inset 1px 1px #fff,
+    inset -1px -1px var(--home-mid);
+  color: var(--home-ink);
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .campus-map.picking .leaflet-container {

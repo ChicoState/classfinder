@@ -27,21 +27,34 @@ it('offers recovery from an unavailable building', () => {
   expect(screen.getByText(/Find your way to class/)).toBeTruthy();
 });
 
-it('limits choices to the building and updates routes when endpoints change', () => {
+it('searches rooms in the building and updates the route', () => {
   render(
     <MemoryRouter initialEntries={['/buildings/oconnell']}>
       <App />
     </MemoryRouter>
   );
-  const start = screen.getByLabelText('Starting node') as HTMLSelectElement;
-  const end = screen.getByLabelText('Destination node');
-  expect(
-    [...start.options].every((option) => option.value.startsWith('ocon-'))
-  ).toBe(true);
+  expect(screen.getByText(/O.Connell Technology Center entrance/)).toBeTruthy();
   expect(document.querySelector('.route-line')).not.toBeNull();
-  fireEvent.change(end, { target: { value: start.value } });
+
+  // Search only offers rooms in this building.
+  fireEvent.click(screen.getByRole('button', { name: 'Change to' }));
+  fireEvent.change(screen.getByLabelText('To'), {
+    target: { value: 'holt 1' }
+  });
+  expect(screen.queryByRole('list', { name: 'To matches' })).toBeNull();
+  fireEvent.change(screen.getByLabelText('To'), { target: { value: '114' } });
+  const results = screen.getByRole('list', { name: 'To matches' });
+  expect(results.textContent).not.toMatch(/Holt|Ayres/);
+  fireEvent.click(
+    screen.getByRole('button', { name: /^O.Connell Technology Center 114,/ })
+  );
+  expect(document.querySelector('.route-line')).not.toBeNull();
+  expect(screen.getByRole('status').textContent).toMatch(/ft indoors/);
+
+  // Picking on the floor map: the From end becomes the same room.
+  fireEvent.click(screen.getByRole('button', { name: 'Change from' }));
+  expect(screen.getByRole('status').textContent).toMatch(/Click a room/);
+  fireEvent.click(screen.getByRole('button', { name: 'Start at room 114' }));
   expect(document.querySelector('.route-line')).toBeNull();
-  expect(screen.queryByText('No route exists between these nodes.')).toBeNull();
-  fireEvent.change(start, { target: { value: 'ocon-1-room-114' } });
-  expect(document.querySelector('.route-line')).not.toBeNull();
+  expect(screen.getByRole('status').textContent).toBe('You are already there.');
 });

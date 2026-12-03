@@ -100,7 +100,9 @@ export default function CampusMap({
   onBuildingSelect,
   focus,
   start,
-  onPick
+  onPick,
+  onPickBuilding,
+  pickHint
 }: {
   journey?: Journey | null;
   onEnter?: () => void;
@@ -111,7 +113,12 @@ export default function CampusMap({
   start?: LatLng;
   /** When set, clicking the map picks a starting spot. */
   onPick?: (position: LatLng) => void;
+  /** When set, clicking a building chooses it (to pick a room on its floor map). */
+  onPickBuilding?: (buildingId: string) => void;
+  /** Caption while picking. */
+  pickHint?: string;
 }) {
+  const picking = !!(onPick || onPickBuilding);
   const outdoor = journey?.outdoor;
   // Render unmapped entrance approaches separately as dashed lines.
   const segments: LatLng[][] = [];
@@ -128,7 +135,7 @@ export default function CampusMap({
     }
   }
   return (
-    <div className={`campus-map${onPick ? ' picking' : ''}`}>
+    <div className={`campus-map${picking ? ' picking' : ''}`}>
       <MapContainer
         center={campusCenter}
         zoom={16}
@@ -146,16 +153,22 @@ export default function CampusMap({
           <Polygon
             key={`${outline.graphId}-${index}`}
             positions={outline.positions}
-            interactive={!onPick}
+            eventHandlers={
+              onPickBuilding
+                ? { click: () => onPickBuilding(registryId(outline.graphId)) }
+                : undefined
+            }
             pathOptions={
               outline.cad
                 ? {
+                    bubblingMouseEvents: !onPickBuilding,
                     color: '#1d1d1d',
                     weight: 3,
                     fillColor: '#f4f4f4',
                     fillOpacity: 0.55
                   }
                 : {
+                    bubblingMouseEvents: !onPickBuilding,
                     color: '#3e3e3e',
                     weight: 1.5,
                     dashArray: '5 4',
@@ -261,9 +274,17 @@ export default function CampusMap({
               ref={(marker) => {
                 marker?.getElement()?.setAttribute('aria-label', title);
               }}
-              eventHandlers={destination ? { click: onEnter } : undefined}
+              eventHandlers={
+                destination
+                  ? { click: onEnter }
+                  : onPickBuilding
+                    ? { click: () => onPickBuilding(id) }
+                    : undefined
+              }
             >
-              {destination ? (
+              {onPickBuilding && !destination ? (
+                <Tooltip direction="top">{buildings[id].name}</Tooltip>
+              ) : destination ? (
                 <Tooltip permanent direction="top">
                   Click to continue indoors
                 </Tooltip>
@@ -281,8 +302,8 @@ export default function CampusMap({
         })}
       </MapContainer>
       <figcaption>
-        {onPick
-          ? 'Click anywhere on campus to start from there.'
+        {picking
+          ? (pickHint ?? 'Click anywhere on campus to start from there.')
           : outdoor
             ? 'Follow the red path. Click the destination building node for your room directions.'
             : 'Select a marker to explore a building’s indoor map. Solid outline: floor maps from Facilities CAD.'}

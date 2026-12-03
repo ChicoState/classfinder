@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { Building, FloorPlan } from '../buildings/types';
 import {
   FACINGS,
@@ -10,12 +10,15 @@ import {
 } from '../buildings/floorMaps';
 import { toLocalPosition } from '../graph/coordinates';
 import type { Node } from '../lib/graph';
+import { roomsOnFloor } from '../campus/placeSearch';
 
 type Props = {
   building: Building;
   routeNodes: Node[];
   /** The current direction step: its floor is shown, turned to it and zoomed in. */
   focus?: Node[];
+  /** Pick mode: rooms on the shown floor are clickable and onPick gets the room node id. */
+  pick?: { onPick: (nodeId: string) => void; verb: string };
 };
 
 type Point = { x: number; y: number };
@@ -66,8 +69,10 @@ function zoom(points: Point[], width: number, height: number) {
 export default function FloorPlanViewer({
   building,
   routeNodes,
-  focus
+  focus,
+  pick
 }: Props) {
+  const svgRef = useRef<SVGSVGElement>(null);
   const buildingId = building.graphBuildingId;
   const inBuilding = (node: Node) => node.buildingId === buildingId;
   const focusHere = focus?.filter(inBuilding) ?? [];
@@ -95,6 +100,7 @@ export default function FloorPlanViewer({
   const facing =
     maps &&
     (choice.facing ??
+      (pick && !routeNodes.length ? ('N' as Facing) : undefined) ??
       chooseFacing(
         maps,
         stepOnFloor.length ? stepOnFloor : routeNodes.filter(onFloor),
@@ -137,6 +143,29 @@ export default function FloorPlanViewer({
   const viewBox = focusPoints.length
     ? zoom([...focusPoints, ...segments.flat()], image.width, image.height)
     : `0 0 ${image.width} ${image.height}`;
+
+  const pickRooms = pick
+    ? roomsOnFloor(building.id, selectedFloor).map((room) => ({
+        ...room,
+        ...project(room.node)
+      }))
+    : [];
+  // A click near a room picks it, so students can click the room on the plan itself.
+  const pickNearest = (event: React.MouseEvent<SVGSVGElement>) => {
+    const matrix = svgRef.current?.getScreenCTM?.();
+    if (!pick || !matrix || !pickRooms.length) return;
+    const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(
+      matrix.inverse()
+    );
+    const nearest = pickRooms.reduce((best, room) =>
+      Math.hypot(room.x - p.x, room.y - p.y) <
+      Math.hypot(best.x - p.x, best.y - p.y)
+        ? room
+        : best
+    );
+    if (Math.hypot(nearest.x - p.x, nearest.y - p.y) < markerRadius * 6)
+      pick.onPick(nearest.id);
+  };
 
   return (
     <>
@@ -182,14 +211,20 @@ export default function FloorPlanViewer({
             </button>
           ))}
           <span className="facing-note">
-            {choice.facing ? 'Turned by you' : 'Turned to the way you walk'}
+            {choice.facing
+              ? 'Turned by you'
+              : pick && !routeNodes.length
+                ? 'North is up'
+                : 'Turned to the way you walk'}
           </span>
         </div>
       )}
       <svg
-        className="floor-plan"
+        ref={svgRef}
+        className={`floor-plan${pick ? ' picking' : ''}`}
         viewBox={viewBox}
-        role="img"
+        onClick={pick ? pickNearest : undefined}
+        role={pick ? 'group' : 'img'}
         aria-label={`${building.name}, floor ${selectedFloor}`}
         data-facing={facing}
       >
@@ -232,6 +267,30 @@ export default function FloorPlanViewer({
             <title>This step starts here</title>
           </circle>
         )}
+        {pickRooms.map((room) => (
+          <circle
+            key={room.id}
+            className="room-dot"
+            cx={room.x}
+            cy={room.y}
+            r={markerRadius * 0.75}
+            role="button"
+            tabIndex={0}
+            aria-label={`${pick!.verb} room ${room.number}`}
+            onClick={(event) => {
+              event.stopPropagation();
+              pick!.onPick(room.id);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                pick!.onPick(room.id);
+              }
+            }}
+          >
+            <title>Room {room.number}</title>
+          </circle>
+        ))}
       </svg>
     </>
   );

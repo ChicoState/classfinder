@@ -1,4 +1,18 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+
+async function choose(
+  page: Page,
+  field: 'From' | 'To',
+  query: string,
+  name: RegExp
+) {
+  await page.getByLabel(field, { exact: true }).fill(query);
+  await page
+    .getByRole('list', { name: `${field} matches` })
+    .getByRole('button', { name })
+    .first()
+    .click();
+}
 
 test('generated directions show both building maps before clicking the building', async ({
   page
@@ -6,18 +20,8 @@ test('generated directions show both building maps before clicking the building'
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page
-    .getByRole('combobox', { name: 'From room', exact: true })
-    .selectOption('ocon-2-room-208');
-  await page
-    .getByRole('combobox', { name: 'To building', exact: true })
-    .selectOption('langdon');
-  await page
-    .getByRole('combobox', { name: 'To room', exact: true })
-    .selectOption('lang-2-room-206');
-  await page
-    .getByRole('button', { name: 'Get directions', exact: true })
-    .click();
+  await choose(page, 'From', 'oconnell 208', /Technology Center 208,/);
+  await choose(page, 'To', 'langdon 206', /Engineering Center 206,/);
   await expect(page.getByRole('status')).toContainText('Outdoor walk:');
   await expect(
     page.locator('.leaflet-overlay-pane path').first()
@@ -57,12 +61,8 @@ test('generated directions show both building maps before clicking the building'
     path: test.info().outputPath('both-plain-maps.png'),
     fullPage: true
   });
-  await page
-    .getByRole('combobox', { name: 'To building', exact: true })
-    .selectOption('ayres');
-  await expect(
-    page.getByRole('combobox', { name: 'To room', exact: true })
-  ).toHaveValue('');
+  await page.getByRole('button', { name: 'Change to' }).click();
+  await expect(page.getByLabel('To', { exact: true })).toHaveValue('');
   await expect(
     page.getByRole('heading', { name: 'Your directions', exact: true })
   ).toHaveCount(0);
@@ -78,15 +78,8 @@ test('mobile same-building route opens on the starting floor without an outdoor 
 }) => {
   await page.setViewportSize({ width: 320, height: 812 });
   await page.goto('/');
-  await page
-    .getByRole('combobox', { name: 'From room', exact: true })
-    .selectOption('ocon-2-room-208');
-  await page
-    .getByRole('combobox', { name: 'To room', exact: true })
-    .selectOption('ocon-1-room-114');
-  await page
-    .getByRole('button', { name: 'Get directions', exact: true })
-    .click();
+  await choose(page, 'From', 'oconnell 208', /Technology Center 208,/);
+  await choose(page, 'To', 'oconnell 114', /Technology Center 114,/);
   await expect(page.getByRole('status')).toContainText('same building');
   await expect(
     page.getByRole('img', {

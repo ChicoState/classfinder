@@ -236,15 +236,23 @@ feet, which the campus map draws for buildings with CAD maps.
 
 ## Class search (sample schedule)
 
-The journey planner searches classes by course code (`CSCI 430`, `csci430`),
-subject, title words or room (`Holt 161`). **Go here** sets the planner's
-destination to that room. Elsewhere, `ClassSearch` without `onChoose` links to
-indoor directions (`/buildings/<id>?to=<room node id>`).
+The journey planner has no dropdowns. **From** and **To** are search boxes
+(`src/components/PlaceField.tsx`, `src/campus/placeSearch.ts`) that find
+classes by course code (`CSCI 430`, `csci430`), subject or title words, rooms
+(`Holt 161`, `161`, `holt 3`) and buildings. Directions appear as soon as both
+ends are set; **Change** clears an end.
 
-The planner can also start from **a spot on campus**: click the campus map (the
-click snaps to the nearest outdoor path point) or press **Random spot**. Those
-trips have no departure leg. **Start / Next** steps through every instruction
-of the trip and draws the current step on the campus map or the floor map.
+Either end can also be picked on the map. While an end is empty, the campus map
+picks for it: click a spot outdoors to start there (it snaps to the nearest
+path point), or click a building to swap the same map frame to that building's
+floor maps and click a room. **Random spot on campus** picks a start for you.
+Trips from a campus spot have no departure leg. **Start / Next** steps through
+every instruction of the trip and draws the current step on the campus map or
+the floor map.
+
+Building pages (`/buildings/<id>`, `?to=<room node id>`) use the same search
+boxes, limited to that building, and pick rooms on their own floor map. Every
+page uses the grey style from `src/.tastemaker/style-lock.md`.
 
 The campus map outlines each building with indoor directions: solid where floor
 maps come from Facilities CAD (Holt), dashed where only PDF floor plans exist.

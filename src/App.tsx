@@ -1,7 +1,7 @@
 import BuildingPage from './pages/BuildingPage';
 import JourneyPlanner from './components/JourneyPlanner';
 import { buildings } from './buildings/registry';
-import { Link, Route, Routes, useLocation } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 
 const BUILDING_LOAD_MS = 2000;
@@ -53,8 +53,6 @@ function HomePage({ onBuildingSelect }: { onBuildingSelect: () => void }) {
 }
 
 export default function App() {
-  const location = useLocation();
-  const isHome = location.pathname === '/' || location.pathname === '/map';
   const [isBuildingLoading, setIsBuildingLoading] = useState(false);
   const loadingTimer = useRef<number | undefined>(undefined);
 
@@ -75,11 +73,11 @@ export default function App() {
   );
 
   return (
-    <div className={`app-shell ${isHome ? 'home-shell' : ''}`}>
+    <div className="app-shell home-shell">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="ClassFinder home">
+        <Link className="brand" to="/" aria-label="ClassFinder home">
           ClassFinder
-        </a>
+        </Link>
       </header>
       <Routes>
         <Route
