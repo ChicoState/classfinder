@@ -29,10 +29,12 @@ it('finds a class from the home page and routes to its room', () => {
     })[0]
   );
   expect(screen.getByText(`Holt Hall ${holtClass.room}`)).toBeTruthy();
-  expect(screen.getByRole('status').textContent).toMatch(/^Outdoor walk/);
-  expect(
-    screen.getByRole('heading', { name: /^2\. Holt Hall · / })
-  ).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toMatch(/^About \d+ ft/);
+  fireEvent.click(screen.getByRole('link', { name: 'Directions ▶' }));
+  expect(screen.getByText(/^Step 1 of \d+$/)).toBeTruthy();
+  expect(screen.getByRole('navigation', { name: 'Steps' }).textContent).toMatch(
+    /Outdoors.*Holt Hall · floor/
+  );
 });
 
 it('says when nothing matches', () => {

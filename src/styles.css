@@ -1057,3 +1057,278 @@ h1 {
   stroke: #1d1d1d;
   stroke-width: 5;
 }
+
+/* Map window: building view and the Directions button. */
+.home-page .building-view .floor-plan {
+  height: min(64vh, 520px);
+  min-height: 22rem;
+  max-height: none;
+  border: 2px solid #202020;
+}
+
+.home-page .directions-button {
+  display: block;
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 2px solid var(--home-ink);
+  background: var(--home-dark);
+  box-shadow:
+    inset 1px 1px #6a6a6a,
+    inset -1px -1px var(--home-ink);
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  text-align: center;
+  text-decoration: none;
+}
+
+.home-page .directions-button:hover {
+  background: var(--home-ink);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Directions page: one step at a time. */
+.home-page .directions-panel {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+}
+
+.directions-head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.home-page .directions-head .back-link {
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.home-page .directions-head .eyebrow {
+  margin-bottom: 0.4rem;
+}
+
+.home-page .directions-panel h1 {
+  max-width: none;
+  font-size: clamp(1.5rem, 3.2vw, 2.4rem);
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.directions-summary {
+  margin: 0.4rem 0 0;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.85rem;
+}
+
+.step-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(15rem, 1fr);
+  gap: 0.75rem;
+  align-items: stretch;
+}
+
+.home-page .step-visual {
+  padding: 0.5rem;
+}
+
+.trip-map {
+  position: relative;
+}
+
+.trip-map-svg {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 2px solid #202020;
+  background: #eeeeec;
+}
+
+.trip-map-label {
+  fill: #3e3e3e;
+  stroke: #eeeeec;
+  paint-order: stroke;
+  font-family: Arial, Helvetica, sans-serif;
+  font-weight: 700;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+.trip-route {
+  fill: none;
+  stroke: #b82d24;
+  stroke-opacity: 0.35;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trip-step-halo {
+  fill: none;
+  stroke: #fff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trip-step {
+  fill: none;
+  stroke: #b82d24;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.trip-start {
+  fill: #17624f;
+  stroke: #fff;
+}
+
+.trip-end {
+  fill: #b82d24;
+  stroke: #fff;
+}
+
+.trip-here {
+  fill: #fff;
+  stroke: #1d1d1d;
+}
+
+.trip-compass {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  width: 3rem;
+  height: 3rem;
+  border: 2px solid var(--home-dark);
+  border-radius: 50%;
+  background: #f4f4f4;
+}
+
+.trip-compass svg {
+  width: 100%;
+  height: 100%;
+}
+
+.trip-compass path {
+  fill: #1d1d1d;
+}
+
+.trip-compass text {
+  fill: #1d1d1d;
+  font:
+    700 9px Arial,
+    sans-serif;
+  text-anchor: middle;
+}
+
+.trip-map-note {
+  margin: 0.45rem 0 0;
+  padding: 0.3rem 0.45rem;
+  border: 1px solid var(--home-dark);
+  background: #eeeeee;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.75rem;
+}
+
+.home-page .step-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.home-page .step-text .eyebrow {
+  align-self: flex-start;
+  margin: 0;
+}
+
+.step-place {
+  margin: 0;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.step-instruction {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+  line-height: 1.2;
+}
+
+.step-distance {
+  margin: 0;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.step-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: auto;
+}
+
+.home-page .step-buttons button {
+  flex: 1;
+}
+
+.home-page .step-buttons button:disabled {
+  color: #969696;
+  cursor: default;
+}
+
+.step-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  padding: 0.6rem;
+  border: 2px solid var(--home-dark);
+  background: #e7e7e7;
+}
+
+.step-group {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.step-group-label {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.step-group ol {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-page .step-group button {
+  min-width: 2.25rem;
+  min-height: 2.25rem;
+  padding: 0.2rem;
+}
+
+.home-page .step-group button[aria-current='step'] {
+  background: var(--home-ink);
+  box-shadow: none;
+  color: #fff;
+}
+
+@media (max-width: 768px) {
+  .step-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .directions-head {
+    flex-direction: column;
+  }
+}

@@ -19,6 +19,8 @@ type Props = {
   focus?: Node[];
   /** Pick mode: rooms on the shown floor are clickable and onPick gets the room node id. */
   pick?: { onPick: (nodeId: string) => void; verb: string };
+  /** The trip's facing for this building, instead of turning with the first step. */
+  facing?: Facing;
 };
 
 type Point = { x: number; y: number };
@@ -70,7 +72,8 @@ export default function FloorPlanViewer({
   building,
   routeNodes,
   focus,
-  pick
+  pick,
+  facing: tripFacing
 }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const buildingId = building.graphBuildingId;
@@ -100,6 +103,7 @@ export default function FloorPlanViewer({
   const facing =
     maps &&
     (choice.facing ??
+      tripFacing ??
       (pick && !routeNodes.length ? ('N' as Facing) : undefined) ??
       chooseFacing(
         maps,
@@ -213,9 +217,11 @@ export default function FloorPlanViewer({
           <span className="facing-note">
             {choice.facing
               ? 'Turned by you'
-              : pick && !routeNodes.length
-                ? 'North is up'
-                : 'Turned to the way you walk'}
+              : tripFacing
+                ? 'Turned like your directions'
+                : pick && !routeNodes.length
+                  ? 'North is up'
+                  : 'Turned to the way you walk'}
           </span>
         </div>
       )}

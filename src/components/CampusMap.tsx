@@ -12,7 +12,6 @@ import {
   useMap,
   useMapEvents
 } from 'react-leaflet';
-import { Link } from 'react-router';
 import { buildings } from '../buildings/registry';
 import { outlines } from '../campus/campusData';
 import type { Journey, LatLng } from '../routing/campusRouting';
@@ -80,7 +79,7 @@ function RouteViewport({ positions }: { positions?: LatLng[] }) {
   useEffect(() => {
     map.fitBounds(
       positions?.length ? positions : Object.values(buildingMarkerPositions),
-      { padding: [40, 40], maxZoom: 18 }
+      { padding: [40, 40], maxZoom: 18, animate: false }
     );
   }, [map, positions]);
   return null;
@@ -96,29 +95,20 @@ function PickHandler({ onPick }: { onPick: (position: LatLng) => void }) {
 
 export default function CampusMap({
   journey = null,
-  onEnter,
-  onBuildingSelect,
-  focus,
   start,
   onPick,
-  onPickBuilding,
-  pickHint
+  onOpenBuilding,
+  caption
 }: {
   journey?: Journey | null;
-  onEnter?: () => void;
-  onBuildingSelect?: () => void;
-  /** The current outdoor direction step, drawn bold and zoomed to. */
-  focus?: LatLng[];
   /** A starting spot picked on the map. */
   start?: LatLng;
-  /** When set, clicking the map picks a starting spot. */
+  /** When set, clicking open ground picks a spot there. */
   onPick?: (position: LatLng) => void;
-  /** When set, clicking a building chooses it (to pick a room on its floor map). */
-  onPickBuilding?: (buildingId: string) => void;
-  /** Caption while picking. */
-  pickHint?: string;
+  /** Clicking a building opens it (registry id). */
+  onOpenBuilding?: (buildingId: string) => void;
+  caption?: string;
 }) {
-  const picking = !!(onPick || onPickBuilding);
   const outdoor = journey?.outdoor;
   // Render unmapped entrance approaches separately as dashed lines.
   const segments: LatLng[][] = [];
@@ -134,8 +124,10 @@ export default function CampusMap({
         segments.push([a, b]);
     }
   }
+  const open = (id: string) =>
+    onOpenBuilding ? { click: () => onOpenBuilding(id) } : undefined;
   return (
-    <div className={`campus-map${picking ? ' picking' : ''}`}>
+    <div className={`campus-map${onPick ? ' picking' : ''}`}>
       <MapContainer
         center={campusCenter}
         zoom={16}
@@ -147,43 +139,44 @@ export default function CampusMap({
           maxZoom={19}
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         />
-        <RouteViewport positions={focus?.length ? focus : outdoor?.positions} />
+        <RouteViewport positions={outdoor?.positions} />
         {onPick && <PickHandler onPick={onPick} />}
-        {outlines.map((outline, index) => (
-          <Polygon
-            key={`${outline.graphId}-${index}`}
-            positions={outline.positions}
-            eventHandlers={
-              onPickBuilding
-                ? { click: () => onPickBuilding(registryId(outline.graphId)) }
-                : undefined
-            }
-            pathOptions={
-              outline.cad
-                ? {
-                    bubblingMouseEvents: !onPickBuilding,
-                    color: '#1d1d1d',
-                    weight: 3,
-                    fillColor: '#f4f4f4',
-                    fillOpacity: 0.55
-                  }
-                : {
-                    bubblingMouseEvents: !onPickBuilding,
-                    color: '#3e3e3e',
-                    weight: 1.5,
-                    dashArray: '5 4',
-                    fillColor: '#969696',
-                    fillOpacity: 0.15
-                  }
-            }
-          >
-            <Tooltip sticky>
-              {outline.cad
-                ? `${buildings[registryId(outline.graphId)]?.name ?? outline.graphId}: floor maps from Facilities CAD`
-                : `${buildings[registryId(outline.graphId)]?.name ?? outline.graphId}: PDF floor plans; polished CAD map pending`}
-            </Tooltip>
-          </Polygon>
-        ))}
+        {outlines.map((outline, index) => {
+          const id = registryId(outline.graphId);
+          return (
+            <Polygon
+              key={`${outline.graphId}-${index}`}
+              positions={outline.positions}
+              eventHandlers={open(id)}
+              pathOptions={
+                outline.cad
+                  ? {
+                      bubblingMouseEvents: false,
+                      color: '#1d1d1d',
+                      weight: 3,
+                      fillColor: '#f4f4f4',
+                      fillOpacity: 0.55
+                    }
+                  : {
+                      bubblingMouseEvents: false,
+                      color: '#3e3e3e',
+                      weight: 1.5,
+                      dashArray: '5 4',
+                      fillColor: '#969696',
+                      fillOpacity: 0.15
+                    }
+              }
+            >
+              <Tooltip sticky>
+                {`${buildings[id]?.name ?? outline.graphId}: ${
+                  outline.cad
+                    ? 'floor maps from Facilities CAD'
+                    : 'PDF floor plans; polished CAD map pending'
+                }`}
+              </Tooltip>
+            </Polygon>
+          );
+        })}
         {outdoor && (
           <>
             <Polyline
@@ -198,36 +191,6 @@ export default function CampusMap({
               />
             ))}
           </>
-        )}
-        {focus && focus.length >= 2 && (
-          <>
-            <Polyline
-              positions={focus}
-              pathOptions={{ color: '#ffffff', weight: 12 }}
-            />
-            <Polyline
-              positions={focus}
-              pathOptions={{
-                color: '#1d1d1d',
-                weight: 7,
-                className: 'route-focus-line'
-              }}
-            />
-          </>
-        )}
-        {focus?.[0] && (
-          <CircleMarker
-            center={focus[0]}
-            radius={7}
-            pathOptions={{
-              color: '#ffffff',
-              weight: 3,
-              fillColor: '#1d1d1d',
-              fillOpacity: 1
-            }}
-          >
-            <Tooltip>This step starts here</Tooltip>
-          </CircleMarker>
         )}
         {start && (
           <CircleMarker
@@ -274,39 +237,22 @@ export default function CampusMap({
               ref={(marker) => {
                 marker?.getElement()?.setAttribute('aria-label', title);
               }}
-              eventHandlers={
-                destination
-                  ? { click: onEnter }
-                  : onPickBuilding
-                    ? { click: () => onPickBuilding(id) }
-                    : undefined
-              }
+              eventHandlers={open(id)}
             >
-              {onPickBuilding && !destination ? (
-                <Tooltip direction="top">{buildings[id].name}</Tooltip>
-              ) : destination ? (
-                <Tooltip permanent direction="top">
-                  Click to continue indoors
-                </Tooltip>
-              ) : (
-                <Popup>
-                  <strong>{buildings[id].name}</strong>
-                  <br />
-                  <Link to={`/buildings/${id}`} onClick={onBuildingSelect}>
-                    View indoor map
-                  </Link>
-                </Popup>
-              )}
+              <Tooltip
+                direction="top"
+                permanent={destination}
+                offset={[0, -10]}
+              >
+                {destination ? 'Click to see inside' : buildings[id].name}
+              </Tooltip>
             </Marker>
           );
         })}
       </MapContainer>
       <figcaption>
-        {picking
-          ? (pickHint ?? 'Click anywhere on campus to start from there.')
-          : outdoor
-            ? 'Follow the red path. Click the destination building node for your room directions.'
-            : 'Select a marker to explore a building’s indoor map. Solid outline: floor maps from Facilities CAD.'}
+        {caption ??
+          'Click a building to look inside. Solid outline: floor maps from Facilities CAD.'}
       </figcaption>
     </div>
   );

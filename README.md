@@ -246,9 +246,19 @@ Either end can also be picked on the map. While an end is empty, the campus map
 picks for it: click a spot outdoors to start there (it snaps to the nearest
 path point), or click a building to swap the same map frame to that building's
 floor maps and click a room. **Random spot on campus** picks a start for you.
-Trips from a campus spot have no departure leg. **Start / Next** steps through
-every instruction of the trip and draws the current step on the campus map or
-the floor map.
+Trips from a campus spot have no departure leg. Everything stays in one map
+window: click any building to go inside (floor tabs, the route, rooms to pick)
+and **◀ Campus** to come back out.
+
+Once both ends are set, **Directions ▶** opens `/directions?from=&to=`: one step
+at a time, each with a map and its instruction, and a numbered 1…n strip
+grouped by place (Back / Next and the arrow keys also move). The whole trip has
+one orientation (`src/directions/orientation.ts`): the campus grid direction
+closest to start → destination points up, where grid north comes from Holt's
+CAD drawing (about 30° west of true north). Every step's map
+(`src/components/TripMap.tsx`) uses that turn: the campus drawn from the
+OpenStreetMap snapshot, Holt's CAD floors in the facing whose labels read
+upright, and PDF floor plans turned to match. A compass shows true north.
 
 Building pages (`/buildings/<id>`, `?to=<room node id>`) use the same search
 boxes, limited to that building, and pick rooms on their own floor map. Every

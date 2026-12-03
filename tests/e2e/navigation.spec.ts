@@ -45,7 +45,7 @@ test('unknown buildings show a recoverable message', async ({ page }) => {
   await expect(page.getByText(/Find your way to class/)).toBeVisible();
 });
 
-test('search a class, pick a start inside Holt on the map, step through', async ({
+test('search a class, pick a start inside Holt on the map, open directions', async ({
   page
 }) => {
   const errors: string[] = [];
@@ -54,9 +54,9 @@ test('search a class, pick a start inside Holt on the map, step through', async 
     route.abort()
   );
   await page.goto('/');
-  // The map picks the start: clicking Holt swaps the map frame to its floors.
+  // Clicking Holt opens its floors in the same map window.
   await page.locator('.leaflet-marker-icon[title="Holt Hall"]').click();
-  await expect(page.getByText(/Click the room in Holt Hall/)).toBeVisible();
+  await expect(page.getByText(/click the room where you start/)).toBeVisible();
   await page.getByRole('tab', { name: 'Floor 2', exact: true }).click();
   await page
     .getByRole('button', { name: 'Start at room 201', exact: true })
@@ -70,34 +70,19 @@ test('search a class, pick a start inside Holt on the map, step through', async 
     .getByRole('button', { name: /Ayres Hall/ })
     .first()
     .click();
-  await expect(page.getByText(/^Outdoor walk:/)).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: /^1\. Leave Holt/ })
-  ).toBeVisible();
-
-  const holt = page.locator(
-    'section[aria-labelledby="departure-title"] svg.floor-plan'
-  );
-  await expect(holt.locator('image')).toHaveAttribute(
-    'href',
-    /floor-2-[NESW].*\.svg/
-  );
-  await page.getByRole('button', { name: 'Start ▶' }).click();
-  await expect(page.getByText(/^Step 1 of \d+:/)).toBeVisible();
-  await expect(holt.locator('.route-focus')).toBeVisible();
-  await page.getByRole('button', { name: 'Face north' }).click();
-  await expect(
-    page.getByRole('button', { name: 'Face north' })
-  ).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('link', { name: 'Directions ▶' }).click();
+  const image = page.locator('.trip-map-svg image');
+  await expect(image).toHaveAttribute('href', /floor-2-[NESW].*\.svg/);
+  await expect(page.locator('.trip-step')).toBeVisible();
 
   // A spot on campus as the start.
+  await page.getByRole('link', { name: '◀ Edit trip' }).click();
   await page.getByRole('button', { name: 'Change from' }).click();
   await page
     .locator('.campus-map-canvas')
     .click({ position: { x: 300, y: 30 } });
   await expect(page.getByText(/^Spot (near|on)/)).toBeVisible();
-  await expect(page.getByRole('heading', { name: /^1\. Leave/ })).toHaveCount(
-    0
-  );
+  await page.getByRole('link', { name: 'Directions ▶' }).click();
+  await expect(page.getByText('Outdoors').first()).toBeVisible();
   expect(errors).toEqual([]);
 });

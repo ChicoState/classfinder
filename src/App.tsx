@@ -1,4 +1,5 @@
 import BuildingPage from './pages/BuildingPage';
+import DirectionsPage from './pages/DirectionsPage';
 import JourneyPlanner from './components/JourneyPlanner';
 import { buildings } from './buildings/registry';
 import { Link, Route, Routes } from 'react-router';
@@ -32,7 +33,7 @@ function HomePage({ onBuildingSelect }: { onBuildingSelect: () => void }) {
   return (
     <div className="home-page">
       <main className="page-content">
-        <JourneyPlanner onBuildingSelect={onBuildingSelect} />
+        <JourneyPlanner />
         <section className="indoor-maps" aria-labelledby="indoor-maps-title">
           <h2 id="indoor-maps-title">Indoor maps</h2>
           <nav aria-label="Building indoor maps">
@@ -89,6 +90,7 @@ export default function App() {
           element={<HomePage onBuildingSelect={handleBuildingSelect} />}
         />
         <Route path="/buildings/:buildingId" element={<BuildingPage />} />
+        <Route path="/directions" element={<DirectionsPage />} />
       </Routes>
       {isBuildingLoading && <BuildingLoader />}
     </div>
