@@ -52,7 +52,7 @@ test('directions page shows one step at a time in one orientation', async ({
   await page.keyboard.press('ArrowRight');
   await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
   await steps.nth(count - 1).click();
-  await expect(page.getByText('Arrive at Room 206.')).toBeVisible();
+  await expect(page.getByText(/arrive at Room 206\.$/)).toBeVisible();
   await expect(map).toHaveAttribute('data-facing', facing!);
   await page.screenshot({
     path: test.info().outputPath('directions-last-step.png'),

@@ -11,7 +11,12 @@ import {
   tripFacing,
   uprightFacing
 } from '../../src/directions/orientation';
-import { buildTrip } from '../../src/directions/trip';
+import {
+  buildTrip,
+  joinInstructions,
+  simplify,
+  type TripStep
+} from '../../src/directions/trip';
 import { planJourney } from '../../src/routing/campusRouting';
 import { getFloorMaps } from '../../src/buildings/floorMaps';
 import { buildings } from '../../src/buildings/registry';
@@ -98,9 +103,93 @@ describe('trip steps', () => {
     expect(trip.groups.reduce((n, g) => n + g.count, 0)).toBe(
       trip.steps.length
     );
-    expect(trip.steps.at(-1)!.instruction).toBe('Arrive at Room 206.');
+    expect(trip.steps.at(-1)!.instruction).toMatch(/arrive at Room 206\.$/);
     expect(trip.steps.every((s) => s.instruction)).toBe(true);
     expect(trip.feet).toBeGreaterThan(100);
     expect(trip.facing).toMatch(/^[NESW]$/);
+  });
+});
+
+describe('combining short steps', () => {
+  it('joins instructions into one sentence and counts doorways', () => {
+    expect(
+      joinInstructions([
+        'Go through the doorway.',
+        'Go through the doorway on your right.',
+        'Go through the doorway on your left.',
+        'Take the stairs to floor 2.'
+      ])
+    ).toBe('Go through three doorways, then take the stairs to floor 2.');
+    expect(
+      joinInstructions([
+        'Turn left and continue for 20 feet outdoors.',
+        'Turn around and continue for 0 feet outdoors.',
+        'Take the stairs.',
+        'Take the stairs.'
+      ])
+    ).toBe(
+      'Turn left and continue for 20 feet outdoors, then take the stairs twice.'
+    );
+    expect(joinInstructions(['Go through the doorway on your left.'])).toBe(
+      'Go through the doorway on your left.'
+    );
+  });
+
+  const node = (id: string, x: number, floorId = 1) =>
+    ({
+      id,
+      buildingId: 'holt',
+      floorId,
+      position: { x, y: 0 }
+    }) as unknown as TripStep['nodes'][number];
+  const step = (
+    from: number,
+    to: number,
+    instruction: string,
+    extra: Partial<TripStep> = {}
+  ): TripStep => ({
+    leg: 'arrival',
+    buildingId: 'holt',
+    floor: 1,
+    place: 'Holt Hall · floor 1',
+    instruction,
+    nodes: [node(`n${from}`, from), node(`n${to}`, to)],
+    feet: Math.abs(to - from),
+    ...extra
+  });
+
+  it('merges short steps that fit in one view, keeps long ones apart', () => {
+    const merged = simplify([
+      step(0, 5, 'Go through the doorway.'),
+      step(5, 15, 'Turn left and continue for 10 feet along the corridor.'),
+      step(15, 215, 'Continue for 200 feet along the corridor.'),
+      step(215, 415, 'Continue for 200 feet along the corridor.'),
+      step(415, 420, 'Go through the doorway on your right.'),
+      step(420, 420, 'Arrive at Room 304.')
+    ]);
+    expect(merged.map((s) => s.instruction)).toEqual([
+      'Go through the doorway, then turn left and continue for 10 feet along the corridor, then continue for 200 feet along the corridor.',
+      'Continue for 200 feet along the corridor, then go through the doorway on your right, then arrive at Room 304.'
+    ]);
+    expect(merged[0].nodes.map((n) => n.id)).toEqual([
+      'n0',
+      'n5',
+      'n15',
+      'n215'
+    ]);
+    expect(merged[0].feet).toBe(215);
+  });
+
+  it('never merges across places', () => {
+    const merged = simplify([
+      step(0, 5, 'Go through the doorway.'),
+      step(5, 10, 'Go through the doorway.', {
+        place: 'Outdoors',
+        leg: 'outdoor',
+        floor: undefined
+      }),
+      step(10, 15, 'Go through the doorway.')
+    ]);
+    expect(merged).toHaveLength(3);
   });
 });

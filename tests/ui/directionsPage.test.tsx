@@ -59,7 +59,7 @@ describe('directions page', () => {
     expect(outdoorMap.querySelector('.trip-step')).not.toBeNull();
 
     fireEvent.click(buttons[buttons.length - 1]);
-    expect(screen.getByText('Arrive at Room 206.')).toBeTruthy();
+    expect(screen.getByText(/arrive at Room 206\.$/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Next ▶' })).toHaveProperty(
       'disabled',
       true
