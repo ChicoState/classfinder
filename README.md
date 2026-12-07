@@ -232,7 +232,7 @@ Each run also prints a sanitize report and shows it on the local preview page:
 per floor, which layers were used, which restricted layers were dropped and how
 many items they held, which were ignored, and how many rooms were kept private.
 The report is not stored in the repo. `maps.json` stores each floor's outline in
-graph feet, which the campus map draws for buildings with CAD maps.
+graph feet, for drawing the building on the campus map.
 
 Add `--before` to also show the Facilities drawing itself on the preview page,
 with a drag-to-compare slider over the sanitized map. It draws the linework of
