@@ -38,5 +38,5 @@ test('unknown buildings show a recoverable message', async ({ page }) => {
     page.getByRole('heading', { name: 'Building unavailable' })
   ).toBeVisible();
   await page.getByRole('link', { name: 'Back to campus map' }).click();
-  await expect(page.getByText(/Enter your class schedule/)).toBeVisible();
+  await expect(page.getByText(/Find your way to class/)).toBeVisible();
 });

@@ -1,6 +1,13 @@
 import { calculatePath, findNodeNearPosition } from './lib/dijkstras';
 import type { Path, PathEdge } from './lib/dijkstras';
-import type { InstructionKind, EdgeWeights, Node, NodeId, Nodes } from './lib/graph';
+import type {
+  Graph,
+  InstructionKind,
+  EdgeWeights,
+  Node,
+  NodeId,
+  Nodes
+} from './lib/graph';
 import { instructionKinds } from './lib/graph';
 import { dot, cross, magnitude, subtract } from './lib/vector2';
 import type { Vector2 } from './lib/vector2';
@@ -307,6 +314,49 @@ function createReadablePath(
     toReadableNode(requireNode(nodes, lastEdge.to), 'You have arrived.')
   );
   return readablePath;
+}
+
+export function getLoadedNodes(): Node[] {
+  return [...nodes.values()];
+}
+
+/** Keeps a room journey to a departure building, outdoor walk and arrival building. */
+export function routeBetween(
+  startId: string,
+  endId: string,
+  edgeWeights: EdgeWeights = {}
+) {
+  const start = nodes.get(startId as NodeId);
+  const end = nodes.get(endId as NodeId);
+  if (!start || !end) return null;
+
+  const departure = start.buildingId;
+  const arrival = end.buildingId;
+  const journeyGraph: Graph = new Map();
+  for (const [id, edges] of graph) {
+    const buildingId = requireNode(nodes, id).buildingId;
+    if (
+      buildingId !== departure &&
+      buildingId !== arrival &&
+      (buildingId !== 'outside' || departure === arrival)
+    ) {
+      continue;
+    }
+    journeyGraph.set(
+      id,
+      edges.filter((edge) => {
+        const nextBuilding = requireNode(nodes, edge.to).buildingId;
+        if (nextBuilding === buildingId) return true;
+        if (departure === arrival) return false;
+        return (
+          (buildingId === departure && nextBuilding === 'outside') ||
+          (buildingId === 'outside' && nextBuilding === arrival)
+        );
+      })
+    );
+  }
+  const path = calculatePath(journeyGraph, start, end, edgeWeights);
+  return path ? { path, nodes: createReadablePath(path, nodes, end) } : null;
 }
 
 export function getReadableInstructionsBetweenNodes(

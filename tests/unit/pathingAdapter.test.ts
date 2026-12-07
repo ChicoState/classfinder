@@ -2,13 +2,31 @@ import { describe, expect, it } from 'vitest';
 
 import {
   getReadableInstructions,
-  getReadableInstructionsBetweenNodes
+  getReadableInstructionsBetweenNodes,
+  routeBetween
 } from '../../src/pathingAdapter';
 import type { EdgeWeights, NodeId } from '../../src/lib/graph';
 import { calculatePath } from '../../src/lib/dijkstras';
 import { loadGraphFromData } from '../../src/graph/graphLoader';
 
 const [graph, loadedNodes] = loadGraphFromData();
+
+it('applies edge weights to room routes within a building', () => {
+  const start = 'ocon-2-stairs-lower';
+  const end = 'ocon-3-stairs-lower';
+
+  expect(routeBetween(start, end)?.path.map((edge) => edge.type)).toEqual([
+    'stairs'
+  ]);
+
+  const route = routeBetween(start, end, { stairs: Infinity });
+  const edgeTypes = route?.path.map((edge) => edge.type);
+  expect(edgeTypes).toContain('elevator');
+  expect(edgeTypes).not.toContain('stairs');
+  expect(new Set(route?.nodes.map((node) => node.buildingId))).toEqual(
+    new Set(['ocon'])
+  );
+});
 
 describe.each(['node IDs', 'coordinates'] as const)(
   'edge exclusions via %s',
@@ -75,6 +93,7 @@ function instructionsBetween(
     end.position.x,
     end.position.y,
     end.floorId,
+    buildingId,
     buildingId
   );
 }

@@ -2,6 +2,8 @@
 
 export type FloorPlan = {
   floor: number;
+  imageOffset?: { x: number; y: number };
+  continuation?: { belowPdfY: number; translation: { x: number; y: number } };
   image: string;
   imageWidth: number;
   imageHeight: number;

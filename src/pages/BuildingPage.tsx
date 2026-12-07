@@ -2,12 +2,10 @@ import { Link, useParams } from 'react-router';
 import { useMemo, useState } from 'react';
 import { buildings } from '../buildings/registry';
 import FloorPlanViewer from '../components/FloorPlanViewer';
-import { loadGraphFromData } from '../graph/graphLoader';
-import { calculatePath } from '../lib/dijkstras';
-import type { NodeId } from '../lib/graph';
+import { getLoadedNodes, routeBetween } from '../pathingAdapter';
 import type { Building } from '../buildings/types';
 
-const [graph, nodes] = loadGraphFromData();
+const nodes = getLoadedNodes();
 
 function BuildingDirections({ building }: { building: Building }) {
   const [startNodeId, setStartNodeId] = useState(
@@ -18,17 +16,12 @@ function BuildingDirections({ building }: { building: Building }) {
   );
   const availableNodes = useMemo(
     () =>
-      [...nodes.values()]
+      nodes
         .filter((node) => node.buildingId === building.graphBuildingId)
         .sort((a, b) => a.id.localeCompare(b.id)),
     [building.graphBuildingId]
   );
-  const start = nodes.get(startNodeId as NodeId);
-  const end = nodes.get(endNodeId as NodeId);
-  const path = start && end ? calculatePath(graph, start, end) : null;
-
-  const routeNodes =
-    start && path ? [start, ...path.map((edge) => nodes.get(edge.to)!)] : [];
+  const route = routeBetween(startNodeId, endNodeId);
 
   return (
     <main className="page-content">
@@ -66,9 +59,9 @@ function BuildingDirections({ building }: { building: Building }) {
             </select>
           </label>
         </div>
-        {!path && <p role="status">No route exists between these nodes.</p>}
+        {!route && <p role="status">No route exists between these nodes.</p>}
 
-        <FloorPlanViewer building={building} routeNodes={routeNodes} />
+        <FloorPlanViewer building={building} routeNodes={route?.nodes ?? []} />
         <Link to="/">Back to campus map</Link>
       </section>
     </main>
