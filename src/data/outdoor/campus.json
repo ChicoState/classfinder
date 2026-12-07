@@ -44,6 +44,7 @@
       "distance": "Loader derives every distance from endpoint positions; weight 1; stairs omit vertical rise",
       "geometry": "RDP tolerance 0.5 feet, preserving endpoints and every node shared with another source highway; no proximity snapping or inferred crossings",
       "access": "Footway/steps presumed walkable unless restricted; cycleways and service roads require explicit foot=yes/designated/permissive. Mode-specific foot permission overrides general access. Ordinary vehicle roads excluded.",
+      "bridges": "User classification (2026-11-30): included non-step bridges with surface=wood are bridge-rough; all other bridge surfaces, including missing tags, are bridge-smooth. Material rule, not measured smoothness. Bridge-tagged steps stay stairs.",
       "accessibility": "Stairs and explicit wheelchair=no are false; otherwise unknown. No true flags, no accessible-routing claim.",
       "boundaries": "Uses pedestrian features in the collected campus-area export; boundary coverage and disconnected fragments remain provisional."
     },
@@ -23137,31 +23138,31 @@
       "from": "outdoor-0-osm-5447507679",
       "to": "outdoor-0-osm-4715296147",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447256915",
       "to": "outdoor-0-osm-5447736689",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447736689",
       "to": "outdoor-0-osm-5447736685",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447736685",
       "to": "outdoor-0-osm-5447736688",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447736688",
       "to": "outdoor-0-osm-471730328",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-471730328",
@@ -23185,7 +23186,7 @@
       "from": "outdoor-0-osm-5447256919",
       "to": "outdoor-0-osm-471730333",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-471730342",
@@ -23281,7 +23282,7 @@
       "from": "outdoor-0-osm-473776550",
       "to": "outdoor-0-osm-473776558",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-rough"
     },
     {
       "from": "outdoor-0-osm-473776558",
@@ -23713,7 +23714,7 @@
       "from": "outdoor-0-osm-5447256871",
       "to": "outdoor-0-osm-5447422323",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447422323",
@@ -24181,43 +24182,43 @@
       "from": "outdoor-0-osm-5447736679",
       "to": "outdoor-0-osm-5447736680",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447736680",
       "to": "outdoor-0-osm-5447736681",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447736681",
       "to": "outdoor-0-osm-5447736682",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447736682",
       "to": "outdoor-0-osm-5447736683",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447736683",
       "to": "outdoor-0-osm-5447736687",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447736687",
       "to": "outdoor-0-osm-5447736688",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5447736689",
       "to": "outdoor-0-osm-12220743851",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-5849549228",
@@ -25268,13 +25269,13 @@
       "from": "outdoor-0-osm-5862340692",
       "to": "outdoor-0-osm-7707748671",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-rough"
     },
     {
       "from": "outdoor-0-osm-7707748671",
       "to": "outdoor-0-osm-5862340693",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-rough"
     },
     {
       "from": "outdoor-0-osm-5862340693",
@@ -26030,13 +26031,13 @@
       "from": "outdoor-0-osm-5447736683",
       "to": "outdoor-0-osm-7035469478",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-7035469478",
       "to": "outdoor-0-osm-5447736685",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-7037325164",
@@ -29813,61 +29814,61 @@
       "from": "outdoor-0-osm-12257784715",
       "to": "outdoor-0-osm-12257784734",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784734",
       "to": "outdoor-0-osm-12257784716",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784716",
       "to": "outdoor-0-osm-12257784743",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784743",
       "to": "outdoor-0-osm-12257784717",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784717",
       "to": "outdoor-0-osm-12257784720",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784720",
       "to": "outdoor-0-osm-12257784718",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784718",
       "to": "outdoor-0-osm-12257784719",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784720",
       "to": "outdoor-0-osm-12257784721",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784721",
       "to": "outdoor-0-osm-12257784725",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784725",
       "to": "outdoor-0-osm-12257784722",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784723",
@@ -29980,13 +29981,13 @@
       "from": "outdoor-0-osm-12257784714",
       "to": "outdoor-0-osm-12257784742",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12257784742",
       "to": "outdoor-0-osm-12257784743",
       "weight": 1,
-      "type": "outdoor"
+      "type": "bridge-smooth"
     },
     {
       "from": "outdoor-0-osm-12270310678",

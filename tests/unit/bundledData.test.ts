@@ -1,3 +1,4 @@
+import { instructionKinds } from '../../src/lib/graph';
 import { describe, expect, it } from 'vitest';
 import { loadGraphFromData } from '../../src/graph/graphLoader';
 import type { Node, Edge, NodeId } from '../../src/lib/graph';
@@ -32,14 +33,7 @@ describe('bundled campus data', () => {
         expect(nodes.has(to as NodeId), to).toBe(true);
         expect(Number.isFinite(edge.weight)).toBe(true);
         expect(edge.weight).toBeGreaterThanOrEqual(0);
-        expect([
-          'corridor',
-          'door',
-          'stairs',
-          'elevator',
-          'ramp',
-          'outdoor'
-        ]).toContain(edge.type);
+        expect(Object.keys(instructionKinds)).toContain(edge.type);
         const a = nodes.get(from as NodeId)!;
         const b = nodes.get(to as NodeId)!;
         const distance = Math.hypot(

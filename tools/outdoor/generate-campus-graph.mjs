@@ -149,7 +149,14 @@ for (const way of included) {
     )
       throw new Error('Degenerate edge');
     const key = [from, to].sort((a, b) => a - b).join('|');
-    const type = way.tags.highway === 'steps' ? 'stairs' : 'outdoor';
+    const type =
+      way.tags.highway === 'steps'
+        ? 'stairs'
+        : way.tags.bridge && way.tags.bridge !== 'no'
+          ? way.tags.surface === 'wood'
+            ? 'bridge-rough'
+            : 'bridge-smooth'
+          : 'outdoor';
     const edge = { from: nodeId(from), to: nodeId(to), weight: 1, type };
     if (type === 'stairs' || way.tags.wheelchair === 'no')
       edge.isAccessible = false;
@@ -328,6 +335,8 @@ const data = {
         'RDP tolerance 0.5 feet, preserving endpoints and every node shared with another source highway; no proximity snapping or inferred crossings',
       access:
         'Footway/steps presumed walkable unless restricted; cycleways and service roads require explicit foot=yes/designated/permissive. Mode-specific foot permission overrides general access. Ordinary vehicle roads excluded.',
+      bridges:
+        'User classification (2026-11-30): included non-step bridges with surface=wood are bridge-rough; all other bridge surfaces, including missing tags, are bridge-smooth. Material rule, not measured smoothness. Bridge-tagged steps stay stairs.',
       accessibility:
         'Stairs and explicit wheelchair=no are false; otherwise unknown. No true flags, no accessible-routing claim.',
       boundaries:
@@ -408,5 +417,14 @@ report.push(
   'The one-off supplemental request used Overpass, a named User-Agent, a 25-second server timeout, a 16 MiB resource limit, one request and no automatic retries. No map tiles were downloaded. See [Overpass usage guidance](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html).',
   ''
 );
+const previousReview = await readFile(
+  'src/data/outdoor/manual-review.md',
+  'utf8'
+).catch((error) => {
+  if (error.code === 'ENOENT') return '';
+  throw error;
+});
+const appendix = previousReview.indexOf('## Campus entrance approaches');
+if (appendix >= 0) report.push(previousReview.slice(appendix));
 await writeFile('src/data/outdoor/manual-review.md', report.join('\n'));
 console.log(data.metadata.counts);

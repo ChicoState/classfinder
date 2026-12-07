@@ -1,5 +1,6 @@
 import { Heap } from 'heap-js';
 import type { Edge, Graph, Node, NodeId, Nodes } from './graph';
+import type { EdgeWeights } from './graph';
 
 type OpenNode = {
   nodeId: NodeId;
@@ -80,7 +81,8 @@ function buildPath(
 export function calculatePath(
   graph: Graph,
   start: Node,
-  goal: Node
+  goal: Node,
+  edgeWeights: EdgeWeights = {}
 ): Path | null {
   const openNodes = new Heap<OpenNode>(openNodeComparer);
   const bestCosts = new Map<NodeId, number>([[start.id, 0]]);
@@ -109,7 +111,10 @@ export function calculatePath(
     }
 
     for (const edge of neighbors) {
-      const neighborCost = currentNode.cost + edge.distance * edge.weight;
+      const edgeWeight = (edgeWeights[edge.type] ?? 1) * edge.weight;
+      if (edgeWeight == Infinity) continue;
+
+      const neighborCost = currentNode.cost + edge.distance * edgeWeight;
       const bestNeighborCost = bestCosts.get(edge.to);
 
       if (bestNeighborCost !== undefined && bestNeighborCost <= neighborCost) {

@@ -1260,7 +1260,7 @@
       "from": "glenn-1-hall-south-exit",
       "to": "glenn-1-entrance-south",
       "weight": 1,
-      "type": "door",
+      "type": "door-powered",
       "isAccessible": true
     }
   ]

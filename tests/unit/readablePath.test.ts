@@ -369,3 +369,90 @@ it('uses a neutral doorway instruction without an incoming heading', () => {
     )?.[0].instruction
   ).toBe('Go through the doorway.');
 });
+
+it('groups bridge subtypes under one crossing instruction', () => {
+  expect(
+    route(
+      [
+        [0, 0],
+        [10, 0],
+        [20, 0]
+      ],
+      ['bridge-rough', 'bridge-smooth']
+    )?.map((n) => n.instruction)
+  ).toEqual(['Cross the bridge.', 'You have arrived.']);
+});
+
+it('announces consecutive powered and manual doors individually', () => {
+  expect(
+    route(
+      [
+        [0, 0],
+        [10, 0],
+        [20, 0]
+      ],
+      ['door-powered', 'door-manual']
+    )?.map((n) => n.instruction)
+  ).toEqual([
+    'Go through the doorway.',
+    'Go through the doorway.',
+    'You have arrived.'
+  ]);
+});
+
+it('retains the heading when leaving a bridge through a powered door', () => {
+  expect(
+    route(
+      [
+        [0, 0],
+        [10, 0],
+        [10, 10]
+      ],
+      ['bridge-smooth', 'door-powered']
+    )?.map((n) => n.instruction)
+  ).toEqual([
+    'Cross the bridge.',
+    'Go through the doorway on your left.',
+    'You have arrived.'
+  ]);
+});
+
+it('counts a rough bridge branch as a passed turn', () => {
+  const instructions = route(
+    [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [2, 1]
+    ],
+    ['corridor', 'corridor', 'corridor'],
+    () => {
+      nodes.get('1' as NodeId)!.isJunction = true;
+      nodes.get('2' as NodeId)!.isJunction = true;
+      branch(1, 0, 1, 'bridge-rough');
+    }
+  );
+  expect(instructions?.[0].instruction).toBe(
+    'Continue for 20 feet along the corridor. Take the second left.'
+  );
+});
+
+it('preserves all nodes across bridge subtype changes and splits at a sharp bend', () => {
+  route(
+    [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [2, 1]
+    ],
+    ['bridge', 'bridge-rough', 'bridge-smooth']
+  );
+  const result = getReadableInstructions(0, 0, 1, 2, 1, 1, 'test', 'test')!;
+  expect(result.map((n) => n.id)).toEqual(['0', '1', '2', '3']);
+  expect(result.map((n) => n.instruction)).toEqual([
+    'Cross the bridge.',
+    undefined,
+    'Cross the bridge.',
+    'You have arrived.'
+  ]);
+});

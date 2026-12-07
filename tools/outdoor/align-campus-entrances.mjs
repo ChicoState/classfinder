@@ -280,6 +280,19 @@ for (const [id, spec] of Object.entries(config)) {
     console.log(reviewId, n.id, 'to', from, 'segments', path.length);
   }
 }
+// Keep reviewed entrance kinds when rebuilding the provisional approach geometry.
+const { matches } = await read('tools/outdoor/door-classifications.json');
+for (const match of matches) {
+  for (const target of match.edges.filter(
+    (edge) => edge.file === 'src/data/outdoor/entrance-connections.json'
+  )) {
+    const edge = output.edges.find(
+      (edge) => edge.from === target.from && edge.to === target.to
+    );
+    if (!edge) throw new Error(`Missing classified doorway ${match.markerId}`);
+    edge.type = match.type;
+  }
+}
 await writeFile(
   'src/data/outdoor/entrance-connections.json',
   await format(JSON.stringify(output), {

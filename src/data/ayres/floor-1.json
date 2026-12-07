@@ -1932,7 +1932,7 @@
     {
       "to": "ayres-1-entrance-southeast",
       "weight": 1,
-      "type": "door",
+      "type": "door-powered",
       "from": "ayres-1-hall-southeast",
       "isAccessible": true
     },
@@ -2060,7 +2060,7 @@
     {
       "to": "ayres-1-entrance-studio-120B",
       "weight": 1,
-      "type": "door",
+      "type": "door-manual",
       "from": "ayres-1-room-120B-interior"
     },
     {

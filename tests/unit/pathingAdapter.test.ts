@@ -1,11 +1,83 @@
 import { describe, expect, it } from 'vitest';
 
-import { getReadableInstructions } from '../../src/pathingAdapter';
-import type { NodeId } from '../../src/lib/graph';
+import {
+  getReadableInstructions,
+  getReadableInstructionsBetweenNodes,
+  routeBetween
+} from '../../src/pathingAdapter';
+import type { EdgeWeights, NodeId } from '../../src/lib/graph';
 import { calculatePath } from '../../src/lib/dijkstras';
 import { loadGraphFromData } from '../../src/graph/graphLoader';
 
 const [graph, loadedNodes] = loadGraphFromData();
+
+it('applies edge weights to room routes within a building', () => {
+  const start = 'ocon-2-stairs-lower';
+  const end = 'ocon-3-stairs-lower';
+
+  expect(routeBetween(start, end)?.path.map((edge) => edge.type)).toEqual([
+    'stairs'
+  ]);
+
+  const route = routeBetween(start, end, { stairs: Infinity });
+  const edgeTypes = route?.path.map((edge) => edge.type);
+  expect(edgeTypes).toContain('elevator');
+  expect(edgeTypes).not.toContain('stairs');
+  expect(new Set(route?.nodes.map((node) => node.buildingId))).toEqual(
+    new Set(['ocon'])
+  );
+});
+
+describe.each(['node IDs', 'coordinates'] as const)(
+  'edge exclusions via %s',
+  (entryPoint) => {
+    const start = loadedNodes.get('ocon-2-stairs-lower' as NodeId)!;
+    const end = loadedNodes.get('ocon-3-stairs-lower' as NodeId)!;
+
+    function route(weights: EdgeWeights = {}) {
+      return entryPoint === 'node IDs'
+        ? getReadableInstructionsBetweenNodes(start.id, end.id, weights)
+        : getReadableInstructions(
+            start.position.x,
+            start.position.y,
+            start.floorId,
+            end.position.x,
+            end.position.y,
+            end.floorId,
+            'ocon',
+            'ocon',
+            weights
+          );
+    }
+
+    it('uses stairs by default but takes an elevator when all stairs are excluded', () => {
+      expect(route()?.map((node) => node.id)).toEqual([start.id, end.id]);
+      const result = route({ stairs: Infinity });
+      expect(result).not.toBeNull();
+      expect(result?.[0]?.id).toBe(start.id);
+      expect(result?.at(-1)?.id).toBe(end.id);
+      const types = result!.slice(1).map((node, index) => {
+        const edge = graph
+          .get(result![index].id)
+          ?.find((edge) => edge.to === node.id);
+        expect(edge).toBeDefined();
+        return edge!.type;
+      });
+      expect(types).not.toContain('stairs');
+      expect(types).toContain('elevator');
+      expect(result?.some((node) => node.instruction?.includes('stairs'))).toBe(
+        false
+      );
+      expect(result?.at(-1)?.instruction).toBe('You have arrived.');
+      // Per-call exclusions must not modify the shared graph.
+      expect(route()?.map((node) => node.id)).toEqual([start.id, end.id]);
+    });
+
+    it('returns null when every available floor transfer is excluded', () => {
+      expect(route({ stairs: Infinity, elevator: Infinity })).toBeNull();
+    });
+  }
+);
 
 function instructionsBetween(
   startId: string,

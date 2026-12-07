@@ -89,3 +89,17 @@ Playwright builds and serves the app automatically; install Chromium once with
 type-only files and requires 80% statements/lines/functions and 75% branches.
 
 - Indoor junction audit (2026-11-04): all 34 indoor floor graphs reviewed against source PDFs. 94 circulation junctions carry `isJunction: true`, including three-way intersections. Seventeen approach/junction nodes added and six redundant coincident nodes merged; loaded graph is 4,926 nodes / 10,802 directed edges. No identical positions remain within an indoor floor. Existing origin, doorway, transfer, campus alignment and accessibility evidence are retained. Holt's paired stair-room doors share one corridor approach per user confirmation. Building skill references contain per-floor source locations and merged IDs. `tests/unit/junctionGeometry.test.ts` checks markers, positions, initial circulation headings and left/right reversal. The outdoor campus graph and runtime instruction wording are outside this audit.
+
+- Routing/instruction kinds (2026-11-30): `Edge.type` retains exact routing kinds;
+  `instructionKinds` in `src/lib/graph.ts` maps them to shared instruction kinds.
+  `bridge-rough`/`bridge-smooth` share bridge wording; `door-powered`/`door-manual`
+  share doorway behavior. Weight overrides and Infinity exclusions apply only to
+  exact kinds, with no parent fallback. The outdoor generator classifies included
+  wood bridges as rough and other/missing surfaces as smooth; bridge steps remain
+  stairs. Official entrance records are snapshotted in
+  `tools/outdoor/accessible-entrances.json`; explicit matches in
+  `door-classifications.json` classify 14 doorways / 28 undirected edges, preserved
+  by the existing entrance generator. `entrance-classification-review.md` lists
+  accepted and unresolved markers. Unknown doors stay generic. Power assist does
+  not establish push-button operation; all existing accessibility flags and
+  topology remain unchanged. See README for regeneration commands.

@@ -1,0 +1,287 @@
+{
+  "source": "tools/outdoor/accessible-entrances.json",
+  "reviewDate": "2026-11-30",
+  "markerIds": "<location record ID>-<one-based coordinate index>",
+  "method": "Explicit reviewed matches, not nearest-node runtime classification. Indoor crossing and its outdoor doorway approach share the classification; all accessibility flags remain unchanged.",
+  "matches": [
+    {
+      "markerId": "363163-12",
+      "nodeId": "plumas-1-exit-east-ao",
+      "type": "door-manual",
+      "offsetFeet": 26.33,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "plumas-1-exit-east-ao",
+          "to": "outdoor-0-plumas-entrance-1-0"
+        },
+        {
+          "file": "src/data/plumas/floor-1.json",
+          "from": "plumas-1-exit-east-ao",
+          "to": "plumas-1-hall-east"
+        }
+      ]
+    },
+    {
+      "markerId": "363163-16",
+      "nodeId": "trinity-1-exit-east-ao",
+      "type": "door-manual",
+      "offsetFeet": 15.52,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "trinity-1-exit-east-ao",
+          "to": "outdoor-0-trinity-entrance-1-0"
+        },
+        {
+          "file": "src/data/trinity/floor-1.json",
+          "from": "trinity-1-east-entrance-junction",
+          "to": "trinity-1-exit-east-ao"
+        }
+      ]
+    },
+    {
+      "markerId": "363163-22",
+      "nodeId": "butte-1-exit-north-east-ao",
+      "type": "door-manual",
+      "offsetFeet": 11.14,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/butte/floor-1.json",
+          "from": "butte-1-hall-north-east",
+          "to": "butte-1-exit-north-east-ao"
+        },
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "butte-1-exit-north-east-ao",
+          "to": "outdoor-0-butte-entrance-1-0"
+        }
+      ]
+    },
+    {
+      "markerId": "363163-33",
+      "nodeId": "modoc-1-exit-north-wheelchair",
+      "type": "door-manual",
+      "offsetFeet": 18.97,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/modoc/floor-1.json",
+          "from": "modoc-1-hall-west-147",
+          "to": "modoc-1-exit-north-wheelchair"
+        },
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "modoc-1-exit-north-wheelchair",
+          "to": "outdoor-0-modoc-entrance-1-0"
+        }
+      ]
+    },
+    {
+      "markerId": "363163-34",
+      "nodeId": "modoc-1-exit-southeast-wheelchair",
+      "type": "door-manual",
+      "offsetFeet": 14.19,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/modoc/floor-1.json",
+          "from": "modoc-1-hall-east-1318",
+          "to": "modoc-1-exit-southeast-wheelchair"
+        },
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "modoc-1-exit-southeast-wheelchair",
+          "to": "outdoor-0-modoc-entrance-3-0"
+        }
+      ]
+    },
+    {
+      "markerId": "363163-36",
+      "nodeId": "ayres-1-entrance-studio-120B",
+      "type": "door-manual",
+      "offsetFeet": 3.78,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/ayres/floor-1.json",
+          "from": "ayres-1-room-120B-interior",
+          "to": "ayres-1-entrance-studio-120B"
+        },
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "ayres-1-entrance-studio-120B",
+          "to": "outdoor-0-ayres-entrance-9-0"
+        }
+      ]
+    },
+    {
+      "markerId": "363322-21",
+      "nodeId": "trinity-1-exit-south-ao",
+      "type": "door-powered",
+      "offsetFeet": 11,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "trinity-1-exit-south-ao",
+          "to": "outdoor-0-trinity-entrance-7-0"
+        },
+        {
+          "file": "src/data/trinity/floor-1.json",
+          "from": "trinity-1-south-stair-approach",
+          "to": "trinity-1-exit-south-ao"
+        }
+      ]
+    },
+    {
+      "markerId": "363322-22",
+      "nodeId": "glenn-1-entrance-south",
+      "type": "door-powered",
+      "offsetFeet": 17.88,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/glenn/floor-1.json",
+          "from": "glenn-1-hall-south-exit",
+          "to": "glenn-1-entrance-south"
+        },
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "glenn-1-entrance-south",
+          "to": "outdoor-0-glenn-entrance-8-0"
+        }
+      ]
+    },
+    {
+      "markerId": "363322-27",
+      "nodeId": "ayres-1-entrance-southeast",
+      "type": "door-powered",
+      "offsetFeet": 8.8,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/ayres/floor-1.json",
+          "from": "ayres-1-hall-southeast",
+          "to": "ayres-1-entrance-southeast"
+        },
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "ayres-1-entrance-southeast",
+          "to": "outdoor-0-ayres-entrance-8-0"
+        }
+      ]
+    },
+    {
+      "markerId": "363322-29",
+      "nodeId": "holt-1-exit-north-ao",
+      "type": "door-powered",
+      "offsetFeet": 14.46,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/holt/floor-1.json",
+          "from": "holt-1-exit-north-ao",
+          "to": "holt-1-north-entry"
+        },
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "holt-1-exit-north-ao",
+          "to": "outdoor-0-holt-entrance-3-0"
+        }
+      ]
+    },
+    {
+      "markerId": "363322-31",
+      "nodeId": "modoc-1-exit-southwest-ao",
+      "type": "door-powered",
+      "offsetFeet": 8.11,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/modoc/floor-1.json",
+          "from": "modoc-1-hall-west-980",
+          "to": "modoc-1-exit-southwest-ao"
+        },
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "modoc-1-exit-southwest-ao",
+          "to": "outdoor-0-modoc-entrance-2-0"
+        }
+      ]
+    },
+    {
+      "markerId": "363322-36",
+      "nodeId": "tehama-1-exit-north-ao",
+      "type": "door-powered",
+      "offsetFeet": 23.33,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "tehama-1-exit-north-ao",
+          "to": "outdoor-0-tehama-entrance-1-0"
+        },
+        {
+          "file": "src/data/tehama/floor-1.json",
+          "from": "tehama-1-hall-north-724",
+          "to": "tehama-1-exit-north-ao"
+        }
+      ]
+    },
+    {
+      "markerId": "363322-42",
+      "nodeId": "yolo-1-exit-north-ao",
+      "type": "door-powered",
+      "offsetFeet": 15.99,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "yolo-1-exit-north-ao",
+          "to": "outdoor-0-yolo-entrance-1-0"
+        },
+        {
+          "file": "src/data/yolo/floor-1.json",
+          "from": "yolo-1-hall-north",
+          "to": "yolo-1-exit-north-ao"
+        }
+      ]
+    },
+    {
+      "markerId": "363322-43",
+      "nodeId": "yolo-1-exit-south-ao",
+      "type": "door-powered",
+      "offsetFeet": 14.17,
+      "evidence": "Compared official marker against the aligned first-floor exterior doorway and surrounding approaches in the labeled graph overlay (2026-11-30). No unresolved adjacent doorway at this entrance.",
+      "edges": [
+        {
+          "file": "src/data/outdoor/entrance-connections.json",
+          "from": "yolo-1-exit-south-ao",
+          "to": "outdoor-0-yolo-entrance-4-0"
+        },
+        {
+          "file": "src/data/yolo/floor-1.json",
+          "from": "yolo-1-exit-south-ao",
+          "to": "yolo-1-lobby-south"
+        }
+      ]
+    }
+  ],
+  "unchangedGraphSha256": {
+    "src/data/outdoor/campus.json": "d2b31d284847afdd3474ed159a0319b8f3d44e56c7f05e3b631b0759108f045a",
+    "src/data/outdoor/entrance-connections.json": "f2630b1dccf0a421acbabd8c009b785ee04b8603bfa8f0bfd0d9497c7c1a63d8",
+    "src/data/plumas/floor-1.json": "ad10d8a7afde77601e2598cddb2411d09612a299ba266635d324f423196471e7",
+    "src/data/trinity/floor-1.json": "341643367a61fc25f8ba25545a0a84c8191cfb18c32a101ece84df9f214dda82",
+    "src/data/butte/floor-1.json": "6589f41bf6e37177dff17c34abbb50869ea4f0afe5517c22c7593c4a065f9f76",
+    "src/data/modoc/floor-1.json": "9cf6e7daa0c06067e5ff70c2621367192e2454c87de456593732c872a113b6c7",
+    "src/data/ayres/floor-1.json": "4a4900b61951f273d64a2322e7c3b2068c15d91c7bf8f0086fd080860faa4756",
+    "src/data/glenn/floor-1.json": "d4913ee365234f9674391088a0ceee2c75b15a219c6f0298982db250be82d4dc",
+    "src/data/holt/floor-1.json": "d770868f1400dbf429a272be3e146137e894737812950108efe2d2772e88b4de",
+    "src/data/tehama/floor-1.json": "faaccc42f4aa5627daa6a19c72301e24d0d273e359efb0eb304f8aae5744bc22",
+    "src/data/yolo/floor-1.json": "b9e15ded95b5bfa31d36efde1038fb13256b60ab7ac3dd41aee64bb5c04d9e97"
+  }
+}

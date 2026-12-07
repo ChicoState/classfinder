@@ -381,3 +381,35 @@ exit on that side, once per junction, using the incoming heading and the existin
 30° straight / 150° turn-around thresholds. Corridor, ramp and outdoor branches on
 the same building/floor qualify; doorway and stair/elevator spurs do not. Counts
 restart after a turn or edge-type change. The turn cue remains at the junction.
+
+### Routing kinds and entrance classifications
+
+`Edge.type` and `EdgeWeights` use detailed routing kinds. `instructionKinds` in
+`src/lib/graph.ts` maps them to the smaller instruction vocabulary used by
+`pathingAdapter`. Rough/smooth bridges share “Cross the bridge.” Powered/manual
+and unknown doors share doorway instructions. Subtype changes do not split a
+movement instruction; individual doorway crossings still do.
+
+Weights apply to exact kinds: `{ 'bridge-rough': Infinity }` excludes wooden
+bridges, while `{ 'door-manual': 3 }` penalizes known manual doors. Generic
+`bridge` and `door` weights do not cover subtypes. Unspecified kinds retain
+weight 1, and a route with no permitted alternative returns `null`.
+
+The offline OSM generator classifies included wooden bridges as `bridge-rough`
+and all other bridge surfaces (including missing tags) as `bridge-smooth`.
+Bridge-tagged steps retain `stairs`. This material rule does not measure surface
+smoothness or establish wheelchair accessibility.
+
+Chico State's official power/non-power entrance records were captured on
+2026-11-30 in `tools/outdoor/accessible-entrances.json`. Fourteen reviewed
+entrances are mapped explicitly to 28 indoor/outdoor doorway edges in
+`tools/outdoor/door-classifications.json`. See
+[the entrance review](tools/outdoor/entrance-classification-review.md) for all
+accepted and unresolved markers. An unmarked or ambiguous doorway remains
+`door`; powered does not imply a push button or current availability.
+
+Regenerate outdoor bridge kinds with `node tools/outdoor/generate-campus-graph.mjs`,
+then format `src/data/outdoor/campus.json` with Prettier. Existing entrance
+regeneration (`node tools/outdoor/align-campus-entrances.mjs`) reapplies reviewed
+door kinds automatically. Floor JSON classifications are maintained directly.
+No runtime requests or new dependencies are involved.

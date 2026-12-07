@@ -1347,7 +1347,7 @@
     {
       "to": "yolo-1-lobby-south",
       "weight": 1,
-      "type": "door",
+      "type": "door-powered",
       "from": "yolo-1-exit-south-ao",
       "isAccessible": true
     },
@@ -1402,7 +1402,7 @@
     {
       "to": "yolo-1-exit-north-ao",
       "weight": 1,
-      "type": "door",
+      "type": "door-powered",
       "from": "yolo-1-hall-north",
       "isAccessible": true
     },

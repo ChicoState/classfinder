@@ -43,9 +43,15 @@ describe('Modoc floor-plan graphs', () => {
       expect(edge.from).not.toBe(edge.to);
       expect(edge).not.toHaveProperty('distance');
       expect(edge.weight).toBe(1);
-      expect(['corridor', 'door', 'stairs', 'elevator', 'outdoor']).toContain(
-        edge.type
-      );
+      expect([
+        'corridor',
+        'door',
+        'door-powered',
+        'door-manual',
+        'stairs',
+        'elevator',
+        'outdoor'
+      ]).toContain(edge.type);
       const pair = [edge.from, edge.to].sort().join('|');
       expect(pairs.has(pair), pair).toBe(false);
       pairs.add(pair);

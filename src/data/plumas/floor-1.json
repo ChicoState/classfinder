@@ -1131,7 +1131,7 @@
       "from": "plumas-1-exit-east-ao",
       "to": "plumas-1-hall-east",
       "weight": 1,
-      "type": "door",
+      "type": "door-manual",
       "isAccessible": true
     },
     {
