@@ -1,210 +1,215 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { buildings } from '../buildings/registry';
-import { getRooms, planJourney } from '../routing/campusRouting';
-import type { IndoorLeg, Journey } from '../routing/campusRouting';
+import { planJourney, type Journey } from '../routing/campusRouting';
+import { nearestCampusNode, randomCampusNode } from '../campus/campusData';
+import { placeName, searchPlaces, type Place } from '../campus/placeSearch';
+import { scheduleInfo } from '../courses/classSearch';
+import { campusPositionToGps } from '../graph/coordinates';
+import { getLoadedNodes } from '../pathingAdapter';
+import { buildTrip } from '../directions/trip';
+import { screenMatrix, uprightFacing } from '../directions/orientation';
+import { getFloorMaps, type Facing } from '../buildings/floorMaps';
 import CampusMap from './CampusMap';
 import AsciiWalker from './AsciiWalker';
 import FloorPlanViewer from './FloorPlanViewer';
+import PlaceField from './PlaceField';
+import type { Node } from '../lib/graph';
 
-const choices = Object.values(buildings).sort((a, b) =>
-  a.name.localeCompare(b.name)
-);
+type Field = 'from' | 'to';
+const nodeById = new Map(getLoadedNodes().map((node) => [node.id, node]));
+const VERB: Record<Field, string> = { from: 'Start at', to: 'Go to' };
 
-function RoomPicker({
-  legend,
-  value,
-  onChange
-}: {
-  legend: string;
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  const [buildingId, setBuildingId] = useState('oconnell');
-  const rooms = getRooms(buildingId);
-  return (
-    <fieldset className="room-picker">
-      <legend>{legend}</legend>
-      <label>
-        {legend} building
-        <select
-          value={buildingId}
-          onChange={(event) => {
-            setBuildingId(event.target.value);
-            onChange('');
-          }}
-        >
-          {choices.map((building) => (
-            <option key={building.id} value={building.id}>
-              {building.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        {legend} room
-        <select
-          required
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-        >
-          <option value="">Choose a room</option>
-          {rooms.map((room) => (
-            <option key={room.id} value={room.id}>
-              {room.label}
-            </option>
-          ))}
-        </select>
-      </label>
-    </fieldset>
-  );
-}
-
-function IndoorDirections({
+/** Inside a building, in the map window: its floors, the route, and rooms to pick. */
+function BuildingView({
   buildingId,
-  leg,
-  arrival
+  journey,
+  facing,
+  picking,
+  onPick,
+  onBack
 }: {
   buildingId: string;
-  leg: IndoorLeg;
-  arrival: string;
+  journey: Journey | null;
+  facing?: Facing;
+  picking: Field | null;
+  onPick: (nodeId: string) => void;
+  onBack: () => void;
 }) {
   const building = buildings[buildingId];
+  const maps = getFloorMaps(building.graphBuildingId, building.floors[0].floor);
+  const turned =
+    facing && maps
+      ? uprightFacing(maps, building.graphBuildingId, screenMatrix(facing))
+          .facing
+      : undefined;
+  const routeNodes = journey
+    ? [
+        ...(journey.departure?.nodes ?? []),
+        ...(journey.outdoor?.nodes ?? []),
+        ...journey.arrival.nodes
+      ]
+    : [];
   return (
-    <div className="indoor-leg">
-      <p>
-        About {Math.round(leg.feet)} ft indoors. Start on floor{' '}
-        {leg.nodes[0].floorId}.
-      </p>
-      <ol>
-        {leg.instructions.map((instruction, index) => (
-          <li key={index}>{instruction}</li>
-        ))}
-        <li>{arrival}</li>
-      </ol>
+    <div className="building-view">
+      <div className="floor-picker-bar">
+        <button type="button" onClick={onBack}>
+          ◀ Campus
+        </button>
+        <p>
+          <strong>{building.name}</strong>
+          {picking === 'from'
+            ? ' · click the room where you start.'
+            : picking === 'to'
+              ? ' · click your destination room.'
+              : routeNodes.some(
+                    (n) => n.buildingId === building.graphBuildingId
+                  )
+                ? ' · your route inside.'
+                : ''}
+        </p>
+      </div>
       <FloorPlanViewer
-        key={`${leg.nodes[0].id}/${leg.nodes.at(-1)!.id}`}
         building={building}
-        routeNodes={leg.nodes}
+        routeNodes={routeNodes}
+        facing={turned}
+        pick={picking ? { onPick, verb: VERB[picking] } : undefined}
       />
     </div>
   );
 }
 
-export default function JourneyPlanner({
-  onBuildingSelect
-}: {
-  onBuildingSelect?: () => void;
-}) {
-  const [fromId, setFromId] = useState('');
-  const [toId, setToId] = useState('');
-  const [journey, setJourney] = useState<Journey | null>(null);
-  const [submitted, setSubmitted] = useState(false);
-  const change = (setter: (value: string) => void) => (value: string) => {
-    setter(value);
-    setJourney(null);
-    setSubmitted(false);
+export default function JourneyPlanner() {
+  const [params] = useSearchParams();
+  const known = (id: string | null) =>
+    id && nodeById.has(id as Node['id']) ? id : '';
+  const [ends, setEnds] = useState<Record<Field, string>>(() => ({
+    from: known(params.get('from')),
+    to: known(params.get('to'))
+  }));
+  const [target, setTarget] = useState<Field | null>(null);
+  const [inside, setInside] = useState<string | null>(null);
+  const fromId = ends.from;
+  const toId = ends.to;
+  const journey: Journey | null = useMemo(
+    () => (fromId && toId ? planJourney(fromId, toId) : null),
+    [fromId, toId]
+  );
+  const trip = useMemo(() => journey && buildTrip(journey), [journey]);
+  const setEnd = (field: Field, id: string) => {
+    setEnds((current) => ({ ...current, [field]: id }));
+    setTarget(null);
+    if (id) setInside(null);
   };
+  // The map picks for the end the student asked for, else the first empty one.
+  const picking: Field | null =
+    target ?? (!fromId ? 'from' : !toId ? 'to' : null);
+  const fieldProps = (field: Field) => ({
+    chosen: ends[field] ? placeName(ends[field]) : undefined,
+    search: (query: string) => searchPlaces(query),
+    picking: picking === field,
+    onChoose: (place: Place) => {
+      if (place.kind === 'building') {
+        setTarget(field);
+        setInside(place.id);
+      } else setEnd(field, place.id);
+    },
+    onClear: () => setEnd(field, ''),
+    onPickOnMap: () => {
+      setTarget(field);
+      setInside(null);
+    }
+  });
+
+  const fromNode = nodeById.get(fromId as Node['id']);
+  const campusStart = fromNode?.buildingId === 'outside' ? fromNode : undefined;
+  const directions = `/directions?from=${encodeURIComponent(fromId)}&to=${encodeURIComponent(toId)}`;
+
   return (
-    <>
-      <section className="welcome-panel" aria-labelledby="page-title">
-        <div className="welcome-copy">
-          <p className="eyebrow">Campus directions</p>
-          <h1 id="page-title">Find your way to class.</h1>
-          <p className="intro">
-            Choose two rooms to see both building maps and the campus walk
-            between them.
-          </p>
-          <form
-            className="journey-form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setSubmitted(true);
-              setJourney(planJourney(fromId, toId));
-            }}
-          >
-            <RoomPicker
-              legend="From"
-              value={fromId}
-              onChange={change(setFromId)}
-            />
-            <RoomPicker legend="To" value={toId} onChange={change(setToId)} />
-            <button type="submit">Get directions</button>
-          </form>
-          <div className="setup-note" role="status">
-            {journey
-              ? journey.outdoor
-                ? `Outdoor walk: about ${Math.round(journey.outdoor.feet)} ft. Click ${buildings[journey.to.buildingId].name} on the map to jump to its indoor directions.`
-                : fromId === toId
-                  ? 'You are already at this room.'
-                  : 'Both rooms are in the same building. Indoor directions are below.'
-              : submitted
-                ? 'No complete route is available for these rooms. Try another room.'
-                : 'Select a building and room for each end of your walk.'}
-          </div>
+    <section className="welcome-panel" aria-labelledby="page-title">
+      <div className="welcome-copy">
+        <p className="eyebrow">Campus directions</p>
+        <h1 id="page-title">Find your way to class.</h1>
+        <p className="intro">
+          Search for your class or a room, or pick places on the map.
+        </p>
+        <div className="journey-form">
+          <PlaceField
+            label="From"
+            placeholder="Class, room number or building"
+            {...fieldProps('from')}
+          />
+          {!fromId && (
+            <button
+              type="button"
+              className="random-spot"
+              onClick={() => setEnd('from', randomCampusNode().id)}
+            >
+              Random spot on campus
+            </button>
+          )}
+          <PlaceField
+            label="To"
+            placeholder="Class, e.g. CSCI 430, or room, e.g. Holt 304"
+            {...fieldProps('to')}
+          />
+          {scheduleInfo.sample && (
+            <p className="sample-note">
+              Sample schedule: classes are randomly generated for testing and
+              are not real Chico State classes.
+            </p>
+          )}
         </div>
-        <div className="campus-map-column">
-          <figure className="campus-map-frame">
+        <div className="setup-note" role="status">
+          {trip
+            ? fromId === toId
+              ? 'You are already at this room.'
+              : `About ${Math.round(trip.feet)} ft · ${trip.steps.length} steps.`
+            : fromId && toId
+              ? 'No complete route is available for these places. Try another room.'
+              : picking === 'from'
+                ? 'Where are you starting? Search above, or click a building or a spot on the map.'
+                : 'Where are you going? Search for your class or room, or click a building on the map.'}
+        </div>
+        {trip && fromId !== toId && (
+          <Link className="directions-button" to={directions}>
+            Directions ▶
+          </Link>
+        )}
+      </div>
+      <div className="campus-map-column">
+        <figure className="campus-map-frame">
+          {inside ? (
+            <BuildingView
+              buildingId={inside}
+              journey={journey}
+              facing={trip?.facing}
+              picking={picking}
+              onPick={(id) => picking && setEnd(picking, id)}
+              onBack={() => setInside(null)}
+            />
+          ) : (
             <CampusMap
               journey={journey}
-              onBuildingSelect={onBuildingSelect}
-              onEnter={() => {
-                onBuildingSelect?.();
-                requestAnimationFrame(() =>
-                  document.getElementById('arrival-title')?.focus()
-                );
-              }}
+              start={campusStart && campusPositionToGps(campusStart.position)}
+              onPick={
+                picking === 'from'
+                  ? (position) => setEnd('from', nearestCampusNode(position).id)
+                  : undefined
+              }
+              onOpenBuilding={setInside}
+              caption={
+                picking === 'from'
+                  ? 'Click a building to choose your starting room, or anywhere outside to start there.'
+                  : picking === 'to'
+                    ? 'Click a building to choose your destination room.'
+                    : 'Red: your walk. Click any building to look inside.'
+              }
             />
-          </figure>
-          <AsciiWalker />
-        </div>
-      </section>
-      {journey && (
-        <section className="journey-directions" aria-labelledby="journey-title">
-          <h2 id="journey-title">Your directions</h2>
-          {journey.outdoor && journey.departure && (
-            <>
-              <section aria-labelledby="departure-title">
-                <h3 id="departure-title">
-                  1. Leave {buildings[journey.from.buildingId].name} ·{' '}
-                  {journey.from.label}
-                </h3>
-                <IndoorDirections
-                  buildingId={journey.from.buildingId}
-                  leg={journey.departure}
-                  arrival="Follow the route out to the campus path."
-                />
-              </section>
-              <h3>2. Walk to {buildings[journey.to.buildingId].name}</h3>
-              <ol>
-                {journey.outdoor.instructions.map((instruction, index) => (
-                  <li key={index}>{instruction}</li>
-                ))}
-              </ol>
-              <p>
-                Click the destination marker on the campus map to jump to its
-                indoor directions.
-              </p>
-            </>
           )}
-          <section aria-labelledby="arrival-title">
-            <h3 id="arrival-title" tabIndex={-1}>
-              {journey.outdoor ? '3. ' : ''}
-              {buildings[journey.to.buildingId].name} · {journey.to.label}
-            </h3>
-            <IndoorDirections
-              buildingId={journey.to.buildingId}
-              leg={journey.arrival}
-              arrival={`Arrive at ${journey.to.label}.`}
-            />
-          </section>
-          <p className="route-caveat">
-            Routes use reference floor plans and OpenStreetMap paths. Entrance
-            matches are approximate; dashed approaches are not mapped footpaths.
-            Check signs on arrival. Step-free access and live closures are not
-            verified.
-          </p>
-        </section>
-      )}
-    </>
+        </figure>
+        <AsciiWalker />
+      </div>
+    </section>
   );
 }

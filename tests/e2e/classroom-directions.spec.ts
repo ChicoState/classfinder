@@ -1,101 +1,75 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
-test('generated directions show both building maps before clicking the building', async ({
+async function choose(
+  page: Page,
+  field: 'From' | 'To',
+  query: string,
+  name: RegExp
+) {
+  await page.getByLabel(field, { exact: true }).fill(query);
+  await page
+    .getByRole('list', { name: `${field} matches` })
+    .getByRole('button', { name })
+    .first()
+    .click();
+}
+
+test('directions page shows one step at a time in one orientation', async ({
   page
 }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto('/');
-  await page
-    .getByRole('combobox', { name: 'From room', exact: true })
-    .selectOption('ocon-2-room-208');
-  await page
-    .getByRole('combobox', { name: 'To building', exact: true })
-    .selectOption('langdon');
-  await page
-    .getByRole('combobox', { name: 'To room', exact: true })
-    .selectOption('lang-2-room-206');
-  await page
-    .getByRole('button', { name: 'Get directions', exact: true })
-    .click();
-  await expect(page.getByRole('status')).toContainText('Outdoor walk:');
+  await choose(page, 'From', 'oconnell 208', /Technology Center 208,/);
+  await choose(page, 'To', 'langdon 206', /Engineering Center 206,/);
+  await expect(page.getByRole('status')).toContainText(/About \d+ ft/);
   await expect(
-    page.locator('.leaflet-overlay-pane path').first()
+    page.locator('.leaflet-overlay-pane path[stroke="#b82d24"]').first()
   ).toBeVisible();
-  await expect(
-    page.getByRole('img', {
-      name: "O'Connell Technology Center, floor 2",
-      exact: true
-    })
-  ).toBeVisible();
-  await expect(
-    page.getByRole('img', {
-      name: 'Langdon Engineering Center, floor 1',
-      exact: true
-    })
-  ).toBeVisible();
+
+  // Into the destination building and back out, inside the map window.
   await page
     .getByRole('button', { name: /Continue indoors at Langdon/ })
     .click();
   await expect(
-    page.getByRole('heading', { name: /3\. Langdon/ })
-  ).toBeFocused();
-  await expect(
     page.getByRole('img', {
       name: 'Langdon Engineering Center, floor 1',
       exact: true
     })
   ).toBeVisible();
-  await page.getByRole('tab', { name: 'Floor 2', exact: true }).last().click();
-  await expect(
-    page.getByRole('img', {
-      name: 'Langdon Engineering Center, floor 2',
-      exact: true
-    })
-  ).toBeVisible();
+  await page.getByRole('button', { name: '◀ Campus' }).click();
+  await expect(page.locator('.campus-map-canvas')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Directions ▶' }).click();
+  await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+  const map = page.locator('.trip-map-svg');
+  await expect(map).toHaveCount(1);
+  const facing = await map.getAttribute('data-facing');
+  const steps = page
+    .getByRole('navigation', { name: 'Steps' })
+    .getByRole('button');
+  const count = await steps.count();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByText(/^Step 2 of \d+$/)).toBeVisible();
+  await steps.nth(count - 1).click();
+  await expect(page.getByText(/arrive at Room 206\.$/)).toBeVisible();
+  await expect(map).toHaveAttribute('data-facing', facing!);
   await page.screenshot({
-    path: test.info().outputPath('both-plain-maps.png'),
+    path: test.info().outputPath('directions-last-step.png'),
     fullPage: true
   });
-  await page
-    .getByRole('combobox', { name: 'To building', exact: true })
-    .selectOption('ayres');
-  await expect(
-    page.getByRole('combobox', { name: 'To room', exact: true })
-  ).toHaveValue('');
-  await expect(
-    page.getByRole('heading', { name: 'Your directions', exact: true })
-  ).toHaveCount(0);
-  await page.screenshot({
-    path: test.info().outputPath('desktop-indoor.png'),
-    fullPage: true
-  });
+  await page.getByRole('link', { name: '◀ Edit trip' }).click();
+  await expect(page.getByText('Langdon Engineering Center 206')).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('mobile same-building route opens on the starting floor without an outdoor handoff', async ({
-  page
-}) => {
+test('mobile directions fit the screen', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 812 });
-  await page.goto('/');
-  await page
-    .getByRole('combobox', { name: 'From room', exact: true })
-    .selectOption('ocon-2-room-208');
-  await page
-    .getByRole('combobox', { name: 'To room', exact: true })
-    .selectOption('ocon-1-room-114');
-  await page
-    .getByRole('button', { name: 'Get directions', exact: true })
-    .click();
-  await expect(page.getByRole('status')).toContainText('same building');
-  await expect(
-    page.getByRole('img', {
-      name: "O'Connell Technology Center, floor 2",
-      exact: true
-    })
-  ).toBeVisible();
+  await page.goto('/#/directions?from=ocon-2-room-208&to=ocon-1-room-114');
+  await expect(page.getByText(/^Step 1 of \d+$/)).toBeVisible();
+  await expect(page.locator('.trip-map-svg')).toBeVisible();
   await page.screenshot({
-    path: test.info().outputPath('mobile-indoor.png'),
+    path: test.info().outputPath('mobile-directions.png'),
     fullPage: true
   });
   expect(

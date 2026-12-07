@@ -59,6 +59,15 @@ export const applyFit = (f: Fit, z: Point): Point => ({
   y: f.a[1] * z.x + f.a[0] * z.y + f.b[1]
 });
 
+/** Inverse of applyFit: plan feet back to graph feet. */
+export function toGraph(f: Fit, p: Point): Point {
+  const [ar, ai] = f.a;
+  const d = ar * ar + ai * ai;
+  const x = p.x - f.b[0];
+  const y = p.y - f.b[1];
+  return { x: (x * ar + y * ai) / d, y: (y * ar - x * ai) / d };
+}
+
 const median = (xs: number[]) => {
   const s = [...xs].sort((a, b) => a - b);
   const m = s.length >> 1;

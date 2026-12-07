@@ -10,6 +10,7 @@ ClassFinder gives students room-to-room directions across twelve campus building
 - `scripts/` — infrastructure verification and the existing OSM source collector.
 - `tools/outdoor/` — offline outdoor graph generation and preview rendering.
 - `tools/cadviz/` — offline tool that turns Facilities CAD drawings into floor-map SVGs (the drawings never enter the repository).
+- `tools/courses/` — generates the sample class schedule in `src/courses/`.
 - `index.html` — Vite's browser document shell.
 - `src/` — React application source, with `main.tsx` as the entrypoint, `App.tsx` as the root component, shared graph contracts in `lib/graph.ts`, and graph-assembly helpers in `graph/`.
 - `src/data/` — bundled floor-plan JSON and a local visual verification preview; `src/data/<building-id>/maps/` holds generated floor maps.
@@ -212,6 +213,11 @@ for each image:
   local positions (largest dot product).
 - `alignment`: how many rooms matched and the median and maximum error in feet.
 
+The building page uses these maps automatically for any floor that has them
+(`src/buildings/floorMaps.ts`): it opens on the facing that points the route's
+first step up the screen, and N/E/S/W buttons turn the map. Floors without
+cadviz maps keep their PDF preview images.
+
 Rooms that students can visit carry `data-room="<number>"`, so an inlined SVG can
 highlight a destination with CSS. Private rooms are never labelled.
 
@@ -221,6 +227,71 @@ repository. cadviz reads only room outlines, numbers and types, door swings,
 floor notes, accessibility symbols and survey points (used only to orient the
 plan); restricted layers (telecom, electrical, mechanical, plumbing, structural,
 fire protection) and title blocks are skipped unread.
+
+Each run also prints a sanitize report and shows it on the local preview page:
+per floor, which layers were used, which restricted layers were dropped and how
+many items they held, which were ignored, and how many rooms were kept private.
+The report is not stored in the repo. `maps.json` stores each floor's outline in
+graph feet, for drawing the building on the campus map.
+
+Add `--before` to also show the Facilities drawing itself on the preview page,
+with a drag-to-compare slider over the sanitized map. It draws the linework of
+every layer except the restricted ones, which stay unread, and no text of any
+kind, so title blocks and drafter details never appear. Like the rest of the
+preview, it stays on your computer.
+
+## Class search (sample schedule)
+
+The journey planner has no dropdowns. **From** and **To** are search boxes
+(`src/components/PlaceField.tsx`, `src/campus/placeSearch.ts`) that find
+classes by course code (`CSCI 430`, `csci430`), subject or title words, rooms
+(`Holt 161`, `161`, `holt 3`) and buildings. Directions appear as soon as both
+ends are set; **Change** clears an end.
+
+Either end can also be picked on the map. While an end is empty, the campus map
+picks for it: click a spot outdoors to start there (it snaps to the nearest
+path point), or click a building to swap the same map frame to that building's
+floor maps and click a room. **Random spot on campus** picks a start for you.
+Trips from a campus spot have no departure leg. Everything stays in one map
+window: click any building to go inside (floor tabs, the route, rooms to pick)
+and **◀ Campus** to come back out.
+
+Once both ends are set, **Directions ▶** opens `/directions?from=&to=`: one step
+at a time, each with a map and its instruction, and a numbered 1…n strip
+grouped by place (Back / Next and the arrow keys also move). The whole trip has
+one orientation (`src/directions/orientation.ts`): the campus grid direction
+closest to start → destination points up, where grid north comes from Holt's
+CAD drawing (about 30° west of true north). Every step's map
+(`src/components/TripMap.tsx`) uses that turn: the campus drawn from the
+OpenStreetMap snapshot, Holt's CAD floors in the facing whose labels read
+upright, and PDF floor plans turned to match. A compass shows true north.
+
+Building pages (`/buildings/<id>`, `?to=<room node id>`) use the same search
+boxes, limited to that building, and pick rooms on their own floor map. Every
+page uses the grey style from `src/.tastemaker/style-lock.md`.
+
+The campus map is drawn from the bundled campus data in the same style as the
+CAD floor maps, with no map tiles, so it also works offline: lawns, water,
+roads, paths and buildings, with name badges. Buildings with indoor directions
+are white: a solid outline and a black badge where floor maps come from
+Facilities CAD (Holt), dashed where only PDF floor plans exist.
+Outlines come from the OpenStreetMap snapshot (© OpenStreetMap contributors,
+ODbL); regenerate `src/campus/campus-features.json` offline with
+`node tools/campus/build-campus-features.mjs`.
+
+There is no public Chico State class feed (class search needs a Student Center
+login), so `src/courses/sample-schedule.json` holds **randomly generated sample
+classes** placed in real numbered rooms from the bundled graphs. The page says
+so, and the file is marked `"sample": true`. Regenerate it after graph changes
+with:
+
+```sh
+node tools/courses/generate-sample-schedule.mjs
+```
+
+The output is deterministic, and `tests/unit/classSearch.test.ts` checks that
+every class sits in a real room and that no room is double-booked. A real
+schedule export can replace the file later in the same shape.
 
 ## Getting Started
 

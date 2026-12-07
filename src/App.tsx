@@ -1,7 +1,8 @@
 import BuildingPage from './pages/BuildingPage';
+import DirectionsPage from './pages/DirectionsPage';
 import JourneyPlanner from './components/JourneyPlanner';
 import { buildings } from './buildings/registry';
-import { Link, Route, Routes, useLocation } from 'react-router';
+import { Link, Route, Routes } from 'react-router';
 import { useEffect, useRef, useState } from 'react';
 
 const BUILDING_LOAD_MS = 2000;
@@ -32,7 +33,7 @@ function HomePage({ onBuildingSelect }: { onBuildingSelect: () => void }) {
   return (
     <div className="home-page">
       <main className="page-content">
-        <JourneyPlanner onBuildingSelect={onBuildingSelect} />
+        <JourneyPlanner />
         <section className="indoor-maps" aria-labelledby="indoor-maps-title">
           <h2 id="indoor-maps-title">Indoor maps</h2>
           <nav aria-label="Building indoor maps">
@@ -53,8 +54,6 @@ function HomePage({ onBuildingSelect }: { onBuildingSelect: () => void }) {
 }
 
 export default function App() {
-  const location = useLocation();
-  const isHome = location.pathname === '/' || location.pathname === '/map';
   const [isBuildingLoading, setIsBuildingLoading] = useState(false);
   const loadingTimer = useRef<number | undefined>(undefined);
 
@@ -75,11 +74,11 @@ export default function App() {
   );
 
   return (
-    <div className={`app-shell ${isHome ? 'home-shell' : ''}`}>
+    <div className="app-shell home-shell">
       <header className="site-header">
-        <a className="brand" href="/" aria-label="ClassFinder home">
+        <Link className="brand" to="/" aria-label="ClassFinder home">
           ClassFinder
-        </a>
+        </Link>
       </header>
       <Routes>
         <Route
@@ -91,6 +90,7 @@ export default function App() {
           element={<HomePage onBuildingSelect={handleBuildingSelect} />}
         />
         <Route path="/buildings/:buildingId" element={<BuildingPage />} />
+        <Route path="/directions" element={<DirectionsPage />} />
       </Routes>
       {isBuildingLoading && <BuildingLoader />}
     </div>
