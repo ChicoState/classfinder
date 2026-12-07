@@ -69,7 +69,7 @@ export function render(
   facing: Facing,
   style: Partial<Style> = {},
   fit?: Fit
-): { svg: string; layout: Layout } {
+): { svg: string; layout: Layout; planToPx: Affine } {
   const S = { ...CHICO_STATE, ...style };
   const allPoints = scene.outline.flat();
   const origin = { x: 0, y: 0 };
@@ -246,5 +246,5 @@ export function render(
       Math.round((m[0] / len) * 1e4) / 1e4
     ];
   }
-  return { svg: out.join('\n') + '\n', layout };
+  return { svg: out.join('\n') + '\n', layout, planToPx };
 }
